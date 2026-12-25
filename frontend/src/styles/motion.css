@@ -1,0 +1,261 @@
+/* Subtle Commercial Movable Background & Smooth UI Polish */
+
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--color-bg);
+}
+
+/* Precision engineering grid that slowly drifts diagonally */
+.ambient-grid {
+  position: absolute;
+  inset: -48px;
+  background-image:
+    linear-gradient(to right, rgba(23, 43, 77, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 43, 77, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: sc-grid-drift 28s linear infinite;
+  will-change: transform;
+}
+
+/* Subtle drifting ambient light accents (GPU-accelerated transform only) */
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.32;
+  will-change: transform;
+}
+
+.ambient-orb-navy {
+  width: 460px;
+  height: 460px;
+  top: -120px;
+  right: -100px;
+  background: radial-gradient(circle, rgba(23, 43, 77, 0.28) 0%, rgba(23, 43, 77, 0) 70%);
+  animation: sc-orb-float-a 20s ease-in-out infinite alternate;
+}
+
+.ambient-orb-orange {
+  width: 380px;
+  height: 380px;
+  bottom: -100px;
+  left: -80px;
+  background: radial-gradient(circle, rgba(232, 117, 36, 0.24) 0%, rgba(232, 117, 36, 0) 70%);
+  animation: sc-orb-float-b 24s ease-in-out infinite alternate;
+}
+
+.ambient-orb-mid {
+  width: 320px;
+  height: 320px;
+  top: 42%;
+  left: 48%;
+  background: radial-gradient(circle, rgba(23, 43, 77, 0.14) 0%, rgba(23, 43, 77, 0) 72%);
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Ensure app content always layers cleanly above ambient background */
+.app-foreground {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hero surface transparency so moving background peeks subtly through */
+.hero-section {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(247, 248, 250, 0.72) 100%
+  );
+  backdrop-filter: blur(4px);
+}
+
+/* Subtle interactive elevation on cards */
+.category-card,
+.step-card,
+.benefit-card,
+.mechanic-card,
+.stat-card {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.category-card:hover,
+.step-card:hover,
+.benefit-card:hover,
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-strong);
+}
+
+.category-card img {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.category-card:hover img {
+  transform: scale(1.03);
+}
+
+.hero-image-wrap {
+  transform: translate3d(calc(var(--mx, 0px) * -0.18), calc(var(--my, 0px) * -0.18), 0);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+.hero-image-wrap:hover {
+  box-shadow: 0 12px 28px rgba(16, 24, 40, 0.14);
+}
+
+/* Subtle dot texture on dashboard portals */
+.portal-main {
+  background-image: radial-gradient(rgba(23, 43, 77, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Gentle entrance reveal */
+.fade-up {
+  animation: sc-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fade-up-delay-1 {
+  animation-delay: 0.08s;
+}
+
+.fade-up-delay-2 {
+  animation-delay: 0.16s;
+}
+
+@keyframes sc-grid-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(48px, 48px, 0);
+  }
+}
+
+@keyframes sc-orb-float-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-55px, 45px, 0) scale(1.08);
+  }
+}
+
+@keyframes sc-orb-float-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(60px, -40px, 0) scale(1.06);
+  }
+}
+
+@keyframes sc-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Route Progress Bar (triggers on every page redirect) */
+.route-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.route-progress-track.active {
+  opacity: 1;
+}
+
+.route-progress-bar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 60%, #f59f5c 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.route-progress-track.active .route-progress-bar {
+  animation: sc-progress-sweep 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smooth directional page transition on redirect */
+.page-transition-stage {
+  animation: sc-page-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tactile press feedback on actionable controls */
+.btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn svg {
+  transition: transform 0.2s ease;
+}
+
+.btn:hover:not(:disabled) svg {
+  transform: translateX(1.5px);
+}
+
+@keyframes sc-progress-sweep {
+  0% {
+    transform: scaleX(0);
+  }
+  70% {
+    transform: scaleX(0.86);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sc-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Accessibility: respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .ambient-grid,
+  .ambient-orb-navy,
+  .ambient-orb-orange,
+  .fade-up,
+  .page-transition-stage,
+  .route-progress-track.active .route-progress-bar {
+    animation: none !important;
+  }
+
+  .ambient-orb-mid,
+  .hero-image-wrap,
+  .category-card,
+  .step-card,
+  .benefit-card,
+  .stat-card,
+  .btn:active:not(:disabled),
+  .btn:hover:not(:disabled) svg {
+    transition: none !important;
+    transform: none !important;
+  }
+}
