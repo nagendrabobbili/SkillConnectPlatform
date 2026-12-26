@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, MapPin, ShieldCheck, XCircle } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatCategory, formatDate, getApiErrorMessage } from '../../services/formatUtils';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import EmptyState from '../../components/EmptyState';
 import ConfirmModal from '../../components/ConfirmModal';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 export default function MechanicApprovalsPage() {
   const [pending, setPending] = useState([]);
@@ -16,20 +18,22 @@ export default function MechanicApprovalsPage() {
   const [remarks, setRemarks] = useState('');
   const [saving, setSaving] = useState(false);
 
-  async function loadPending() {
+  const loadPending = useCallback(async ({ silent = false } = {}) => {
     try {
       const data = await adminService.getPendingMechanics();
       setPending(data);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to load approval requests.'));
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load approval requests.'));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadPending();
-  }, []);
+  }, [loadPending]);
+
+  useAutoRefresh(() => loadPending({ silent: true }), 12000);
 
   async function handleConfirm() {
     if (!target) return;
@@ -64,6 +68,7 @@ export default function MechanicApprovalsPage() {
             Only approved mechanics appear in customer search results and receive bookings.
           </p>
         </div>
+        <LiveRefreshButton onRefresh={() => loadPending({ silent: true })} />
       </div>
 
       <AlertBanner type="success" message={success} />

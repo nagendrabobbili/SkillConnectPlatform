@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Calendar, Car, MapPin, Phone, Star, User, XCircle } from 'lucide-react';
 import { customerService } from '../../services/customerService';
@@ -9,6 +9,7 @@ import {
   formatServiceMode,
   getApiErrorMessage,
 } from '../../services/formatUtils';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import BackButton from '../../components/BackButton';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import Loader from '../../components/Loader';
@@ -17,6 +18,7 @@ import StatusBadge from '../../components/StatusBadge';
 import BookingTimeline from '../../components/BookingTimeline';
 import ConfirmModal from '../../components/ConfirmModal';
 import StarRating from '../../components/StarRating';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 export default function BookingDetailsPage() {
   const { id } = useParams();
@@ -38,21 +40,22 @@ export default function BookingDetailsPage() {
   const [comment, setComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const data = await customerService.getBookingById(id);
-        if (active) setBooking(data);
-      } catch (err) {
-        if (active) setError(getApiErrorMessage(err, 'Unable to load booking details.'));
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadBooking = useCallback(async ({ silent = false } = {}) => {
+    try {
+      const data = await customerService.getBookingById(id);
+      setBooking(data);
+    } catch (err) {
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load booking details.'));
+    } finally {
+      if (!silent) setLoading(false);
     }
-    load();
-    return () => { active = false; };
   }, [id]);
+
+  useEffect(() => {
+    loadBooking();
+  }, [loadBooking]);
+
+  useAutoRefresh(() => loadBooking({ silent: true }), 12000);
 
   async function handleCancelBooking() {
     setCancelling(true);
@@ -119,16 +122,19 @@ export default function BookingDetailsPage() {
           <p className="page-subtitle">Created on {formatDateTime(booking.createdAt)}</p>
         </div>
 
-        {canCancel && (
-          <button
-            type="button"
-            className="btn btn-danger-outline"
-            onClick={() => setShowCancelModal(true)}
-          >
-            <XCircle size={16} />
-            Cancel Booking
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <LiveRefreshButton onRefresh={() => loadBooking({ silent: true })} />
+          {canCancel && (
+            <button
+              type="button"
+              className="btn btn-danger-outline"
+              onClick={() => setShowCancelModal(true)}
+            >
+              <XCircle size={16} />
+              Cancel Booking
+            </button>
+          )}
+        </div>
       </div>
 
       <AlertBanner type="success" message={success} />

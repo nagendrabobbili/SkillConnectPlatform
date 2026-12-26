@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, Car, CheckCircle2, Clock, Plus, Search, Wrench } from 'lucide-react';
 import { customerService } from '../../services/customerService';
 import { formatDate, formatServiceMode, getApiErrorMessage } from '../../services/formatUtils';
 import { useAuth } from '../../hooks/useAuth';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import StatusBadge from '../../components/StatusBadge';
 import EmptyState from '../../components/EmptyState';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 export default function CustomerDashboardPage() {
   const { user } = useAuth();
@@ -16,27 +18,26 @@ export default function CustomerDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const [dash, list] = await Promise.all([
-          customerService.getDashboard(),
-          customerService.getBookings(),
-        ]);
-        if (active) {
-          setStats(dash);
-          setBookings(list.slice(0, 5));
-        }
-      } catch (err) {
-        if (active) setError(getApiErrorMessage(err, 'Unable to load dashboard data.'));
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadDashboard = useCallback(async ({ silent = false } = {}) => {
+    try {
+      const [dash, list] = await Promise.all([
+        customerService.getDashboard(),
+        customerService.getBookings(),
+      ]);
+      setStats(dash);
+      setBookings(list.slice(0, 5));
+    } catch (err) {
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load dashboard data.'));
+    } finally {
+      if (!silent) setLoading(false);
     }
-    load();
-    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useAutoRefresh(() => loadDashboard({ silent: true }), 12000);
 
   if (loading) return <Loader text="Loading your dashboard..." />;
 
@@ -50,6 +51,7 @@ export default function CustomerDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <LiveRefreshButton onRefresh={() => loadDashboard({ silent: true })} />
           <Link to="/customer/vehicles" className="btn btn-secondary">
             <Plus size={16} />
             Manage Vehicles

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ClipboardList, MapPin, X } from 'lucide-react';
 import { mechanicService } from '../../services/mechanicService';
 import { formatCategory, formatDate, formatServiceMode, getApiErrorMessage } from '../../services/formatUtils';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import EmptyState from '../../components/EmptyState';
 import ConfirmModal from '../../components/ConfirmModal';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 export default function ServiceRequestsPage() {
   const [requests, setRequests] = useState([]);
@@ -17,20 +19,22 @@ export default function ServiceRequestsPage() {
   const [note, setNote] = useState('');
   const [processing, setProcessing] = useState(false);
 
-  async function loadRequests() {
+  const loadRequests = useCallback(async ({ silent = false } = {}) => {
     try {
       const data = await mechanicService.getServiceRequests();
       setRequests(data);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to load service requests.'));
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load service requests.'));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadRequests();
-  }, []);
+  }, [loadRequests]);
+
+  useAutoRefresh(() => loadRequests({ silent: true }), 12000);
 
   async function handleConfirmDecision() {
     if (!actionTarget) return;
@@ -69,9 +73,12 @@ export default function ServiceRequestsPage() {
             Pending bookings waiting for your confirmation. Accept requests you can fulfill.
           </p>
         </div>
-        <Link to="/mechanic/jobs" className="btn btn-secondary">
-          Go to My Jobs
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <LiveRefreshButton onRefresh={() => loadRequests({ silent: true })} />
+          <Link to="/mechanic/jobs" className="btn btn-secondary">
+            Go to My Jobs
+          </Link>
+        </div>
       </div>
 
       <AlertBanner type="success" message={success} />

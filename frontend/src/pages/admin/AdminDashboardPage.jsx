@@ -1,31 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, CheckCircle2, ShieldCheck, Star, Users, Wrench } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { getApiErrorMessage } from '../../services/formatUtils';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const data = await adminService.getDashboard();
-        if (active) setStats(data);
-      } catch (err) {
-        if (active) setError(getApiErrorMessage(err, 'Unable to load platform statistics.'));
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadDashboard = useCallback(async ({ silent = false } = {}) => {
+    try {
+      const data = await adminService.getDashboard();
+      setStats(data);
+    } catch (err) {
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load platform statistics.'));
+    } finally {
+      if (!silent) setLoading(false);
     }
-    load();
-    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useAutoRefresh(() => loadDashboard({ silent: true }), 12000);
 
   if (loading) return <Loader text="Loading admin dashboard..." />;
 
@@ -38,10 +41,13 @@ export default function AdminDashboardPage() {
             Monitor platform activity, verify mechanic registrations, and manage accounts.
           </p>
         </div>
-        <Link to="/admin/approvals" className="btn btn-accent">
-          <ShieldCheck size={16} />
-          Review Approvals ({stats?.pendingMechanics ?? 0})
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <LiveRefreshButton onRefresh={() => loadDashboard({ silent: true })} />
+          <Link to="/admin/approvals" className="btn btn-accent">
+            <ShieldCheck size={16} />
+            Review Approvals ({stats?.pendingMechanics ?? 0})
+          </Link>
+        </div>
       </div>
 
       <AlertBanner type="error" message={error} />

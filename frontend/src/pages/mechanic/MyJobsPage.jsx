@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { Briefcase } from 'lucide-react';
 import { mechanicService } from '../../services/mechanicService';
 import { formatCategory, formatDate, formatServiceMode, getApiErrorMessage } from '../../services/formatUtils';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import StatusBadge from '../../components/StatusBadge';
 import EmptyState from '../../components/EmptyState';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 const JOB_TABS = ['', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'];
 
@@ -16,22 +18,26 @@ export default function MyJobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadJobs = useCallback(async (status) => {
-    setLoading(true);
-    setError('');
+  const loadJobs = useCallback(async (status, { silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const data = await mechanicService.getJobs(status);
       setJobs(data);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to load assigned jobs.'));
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load assigned jobs.'));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadJobs(statusFilter);
   }, [statusFilter, loadJobs]);
+
+  useAutoRefresh(() => loadJobs(statusFilter, { silent: true }), 12000);
 
   return (
     <div>
@@ -42,9 +48,12 @@ export default function MyJobsPage() {
             View accepted jobs, update service progress to In Progress, and mark jobs Completed.
           </p>
         </div>
-        <Link to="/mechanic/requests" className="btn btn-secondary">
-          Pending Requests
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <LiveRefreshButton onRefresh={() => loadJobs(statusFilter, { silent: true })} />
+          <Link to="/mechanic/requests" className="btn btn-secondary">
+            Pending Requests
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">

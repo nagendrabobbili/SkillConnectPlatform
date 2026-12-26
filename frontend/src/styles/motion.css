@@ -236,6 +236,39 @@
   }
 }
 
+/* Live auto-refresh indicator & button */
+.live-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-success);
+  box-shadow: 0 0 0 0 rgba(22, 132, 91, 0.55);
+  animation: sc-live-pulse 2.2s ease-out infinite;
+  flex-shrink: 0;
+}
+
+.sc-spin-icon {
+  animation: sc-spin 0.65s linear infinite;
+}
+
+@keyframes sc-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 132, 91, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(22, 132, 91, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 132, 91, 0);
+  }
+}
+
 /* Accessibility: respect user motion preferences */
 @media (prefers-reduced-motion: reduce) {
   .ambient-grid,

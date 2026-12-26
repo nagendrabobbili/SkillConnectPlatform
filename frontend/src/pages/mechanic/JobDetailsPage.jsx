@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Calendar, Car, CheckCircle2, MapPin, Phone, Play, User, X } from 'lucide-react';
 import { mechanicService } from '../../services/mechanicService';
@@ -9,6 +9,7 @@ import {
   formatServiceMode,
   getApiErrorMessage,
 } from '../../services/formatUtils';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import BackButton from '../../components/BackButton';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import Loader from '../../components/Loader';
@@ -16,6 +17,7 @@ import AlertBanner from '../../components/AlertBanner';
 import StatusBadge from '../../components/StatusBadge';
 import BookingTimeline from '../../components/BookingTimeline';
 import MapView from '../../components/MapView';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 export default function JobDetailsPage() {
   const { id } = useParams();
@@ -26,21 +28,22 @@ export default function JobDetailsPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const data = await mechanicService.getBookingById(id);
-        if (active) setJob(data);
-      } catch (err) {
-        if (active) setError(getApiErrorMessage(err, 'Unable to load job details.'));
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadJob = useCallback(async ({ silent = false } = {}) => {
+    try {
+      const data = await mechanicService.getBookingById(id);
+      setJob(data);
+    } catch (err) {
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load job details.'));
+    } finally {
+      if (!silent) setLoading(false);
     }
-    load();
-    return () => { active = false; };
   }, [id]);
+
+  useEffect(() => {
+    loadJob();
+  }, [loadJob]);
+
+  useAutoRefresh(() => loadJob({ silent: true }), 12000);
 
   async function handleStatusChange(nextStatus) {
     setUpdating(true);
@@ -87,6 +90,7 @@ export default function JobDetailsPage() {
           </div>
           <p className="page-subtitle">Requested on {formatDateTime(job.createdAt)}</p>
         </div>
+        <LiveRefreshButton onRefresh={() => loadJob({ silent: true })} />
       </div>
 
       <AlertBanner type="success" message={success} />

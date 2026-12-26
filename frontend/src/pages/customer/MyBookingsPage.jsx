@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { CalendarCheck, Search } from 'lucide-react';
 import { customerService } from '../../services/customerService';
 import { formatCategory, formatDate, formatServiceMode, getApiErrorMessage } from '../../services/formatUtils';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import StatusBadge from '../../components/StatusBadge';
 import EmptyState from '../../components/EmptyState';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 const STATUS_TABS = ['', 'PENDING', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'];
 
@@ -16,22 +18,26 @@ export default function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadBookings = useCallback(async (status) => {
-    setLoading(true);
-    setError('');
+  const loadBookings = useCallback(async (status, { silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const data = await customerService.getBookings(status);
       setBookings(data);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to load bookings.'));
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load bookings.'));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadBookings(statusFilter);
   }, [statusFilter, loadBookings]);
+
+  useAutoRefresh(() => loadBookings(statusFilter, { silent: true }), 12000);
 
   return (
     <div>
@@ -42,10 +48,13 @@ export default function MyBookingsPage() {
             View all your service requests, track progress, cancel eligible bookings, or rate completed work.
           </p>
         </div>
-        <Link to="/customer/vehicles/select" className="btn btn-accent">
-          <Search size={16} />
-          Book Another Service
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <LiveRefreshButton onRefresh={() => loadBookings(statusFilter, { silent: true })} />
+          <Link to="/customer/vehicles/select" className="btn btn-accent">
+            <Search size={16} />
+            Book Another Service
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">

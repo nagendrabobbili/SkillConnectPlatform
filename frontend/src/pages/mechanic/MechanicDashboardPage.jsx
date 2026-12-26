@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, CheckCircle2, ClipboardList, Power, Star, Wrench } from 'lucide-react';
 import { mechanicService } from '../../services/mechanicService';
 import { getApiErrorMessage } from '../../services/formatUtils';
 import { useAuth } from '../../hooks/useAuth';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import StatusBadge from '../../components/StatusBadge';
+import LiveRefreshButton from '../../components/LiveRefreshButton';
 
 export default function MechanicDashboardPage() {
   const { user } = useAuth();
@@ -16,21 +18,22 @@ export default function MechanicDashboardPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const data = await mechanicService.getDashboard();
-        if (active) setStats(data);
-      } catch (err) {
-        if (active) setError(getApiErrorMessage(err, 'Unable to load mechanic dashboard.'));
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadDashboard = useCallback(async ({ silent = false } = {}) => {
+    try {
+      const data = await mechanicService.getDashboard();
+      setStats(data);
+    } catch (err) {
+      if (!silent) setError(getApiErrorMessage(err, 'Unable to load mechanic dashboard.'));
+    } finally {
+      if (!silent) setLoading(false);
     }
-    load();
-    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useAutoRefresh(() => loadDashboard({ silent: true }), 12000);
 
   async function handleToggleAvailability() {
     if (!stats) return;
@@ -68,6 +71,7 @@ export default function MechanicDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <LiveRefreshButton onRefresh={() => loadDashboard({ silent: true })} />
           <button
             type="button"
             className={`btn ${stats?.available ? 'btn-secondary' : 'btn-success'}`}
