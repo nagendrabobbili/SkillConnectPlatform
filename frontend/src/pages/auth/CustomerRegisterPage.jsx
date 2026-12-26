@@ -29,7 +29,10 @@ export default function CustomerRegisterPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const data = await authService.registerCustomer(form);
+      const data = await authService.registerCustomer({
+        ...form,
+        email: form.email.trim() || null,
+      });
       persistSession(data.token, data.user);
       navigate('/customer/dashboard', { replace: true });
     } catch (err) {

@@ -51,7 +51,9 @@ export default function MechanicRegisterPage() {
     setError('');
     setFieldErrors({});
     if (form.supportedCategories.length === 0) {
+      setError('Please select at least one supported vehicle category (Two Wheeler or Four Wheeler).');
       setFieldErrors({ supportedCategories: 'Select at least one supported vehicle category.' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -59,14 +61,18 @@ export default function MechanicRegisterPage() {
     try {
       await authService.registerMechanic({
         ...form,
+        email: form.email.trim() || null,
         experienceYears: Number(form.experienceYears || 0),
         latitude: form.latitude !== '' ? Number(form.latitude) : null,
         longitude: form.longitude !== '' ? Number(form.longitude) : null,
       });
       setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not submit mechanic registration.'));
+      const msg = getApiErrorMessage(err, 'Could not submit mechanic registration.');
+      setError(msg);
       setFieldErrors(getApiFieldErrors(err));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmitting(false);
     }
@@ -326,7 +332,11 @@ export default function MechanicRegisterPage() {
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block btn-lg mt-6" disabled={submitting}>
+          <div className="mt-4">
+            <AlertBanner type="error" message={error} />
+          </div>
+
+          <button type="submit" className="btn btn-primary btn-block btn-lg mt-2" disabled={submitting}>
             <Wrench size={17} />
             <span>{submitting ? 'Submitting Registration...' : 'Register for Admin Approval'}</span>
           </button>

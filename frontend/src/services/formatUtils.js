@@ -2,8 +2,11 @@ export function getApiErrorMessage(error, fallback = 'Something went wrong. Plea
   if (error?.response?.data?.message) {
     return error.response.data.message;
   }
+  if (error?.response?.status) {
+    return `${fallback} (HTTP ${error.response.status}${error.response.statusText ? ` ${error.response.statusText}` : ''})`;
+  }
   if (error?.code === 'ERR_NETWORK') {
-    return 'Unable to connect to the server. Make sure the backend is running on port 8081.';
+    return 'Unable to reach the server. Please wait a moment and try again (the cloud server may be waking up).';
   }
   return fallback;
 }
