@@ -65,6 +65,20 @@ export default function CustomerDashboardPage() {
 
       <AlertBanner type="error" message={error} />
 
+      <div className="card card-compact mb-6" style={{ background: 'var(--color-accent-soft)', borderColor: '#f7cfb0' }}>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 className="card-title" style={{ marginBottom: 2 }}>Need help fast? Speak or describe your problem</h2>
+            <p className="text-sm text-muted">
+              Our Smart AI Service Finder supports voice input (English, Telugu, Hindi &amp; more), checks nearby GPS distance, and matches professionals with spare parts in stock.
+            </p>
+          </div>
+          <Link to="/customer/assistant" className="btn btn-accent">
+            Open AI Service Finder
+          </Link>
+        </div>
+      </div>
+
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-card-top">
@@ -145,7 +159,7 @@ export default function CustomerDashboardPage() {
                 {bookings.map((b) => (
                   <tr key={b.id}>
                     <td className="font-semibold">{b.bookingReference}</td>
-                    <td>{b.vehicleBrand} {b.vehicleModel}</td>
+                    <td>{b.vehicleBrand ? `${b.vehicleBrand} ${b.vehicleModel}` : (b.serviceTypeLabel || 'Home Service')}</td>
                     <td>{b.mechanicName}</td>
                     <td>{formatServiceMode(b.serviceMode)}</td>
                     <td>{formatDate(b.scheduledDate)}</td>

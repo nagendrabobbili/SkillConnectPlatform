@@ -46,4 +46,24 @@ export const mechanicService = {
     const { data } = await api.get('/mechanic/reviews');
     return data;
   },
+
+  async getSpareParts() {
+    const { data } = await api.get('/mechanic/spare-parts');
+    return data;
+  },
+
+  async addSparePart(payload) {
+    const { data } = await api.post('/mechanic/spare-parts', payload);
+    return data;
+  },
+
+  async updateSparePart(id, payload) {
+    const { data } = await api.put(`/mechanic/spare-parts/${id}`, payload);
+    return data;
+  },
+
+  async deleteSparePart(id) {
+    const { data } = await api.delete(`/mechanic/spare-parts/${id}`);
+    return data;
+  },
 };

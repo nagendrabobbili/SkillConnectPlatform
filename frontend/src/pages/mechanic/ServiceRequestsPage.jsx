@@ -101,12 +101,14 @@ export default function ServiceRequestsPage() {
             <article key={req.id} className="mechanic-card">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-sm">{req.bookingReference}</span>
-                <span className="badge badge-navy">{formatCategory(req.vehicleCategory)}</span>
+                <span className="badge badge-navy">{req.serviceTypeLabel || formatCategory(req.vehicleCategory)}</span>
               </div>
 
               <div>
-                <h3>{req.vehicleBrand} {req.vehicleModel}</h3>
-                <p className="text-xs text-muted">{req.vehicleRegistrationNumber} · Customer: {req.customerName} ({req.customerPhone})</p>
+                <h3>{req.vehicleBrand ? `${req.vehicleBrand} ${req.vehicleModel}` : (req.serviceTypeLabel || 'Service Request')}</h3>
+                <p className="text-xs text-muted">
+                  {req.vehicleRegistrationNumber ? `${req.vehicleRegistrationNumber} · ` : ''}Customer: {req.customerName} ({req.customerPhone})
+                </p>
               </div>
 
               <p className="text-sm text-muted">{req.problemDescription}</p>

@@ -3,7 +3,9 @@ package com.skillconnect.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "mechanic_profiles",
@@ -63,6 +65,9 @@ public class MechanicProfile {
     @OneToMany(mappedBy = "mechanic", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MechanicVehicleCategory> supportedCategories = new ArrayList<>();
 
+    @OneToMany(mappedBy = "mechanic", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<ProviderServiceCategory> serviceTypes = new LinkedHashSet<>();
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -87,6 +92,14 @@ public class MechanicProfile {
     public void addSupportedCategory(VehicleCategory category) {
         MechanicVehicleCategory mapping = new MechanicVehicleCategory(this, category);
         this.supportedCategories.add(mapping);
+    }
+
+    public void addServiceType(ServiceType serviceType) {
+        if (serviceType == null) return;
+        boolean exists = this.serviceTypes.stream().anyMatch(s -> s.getServiceType() == serviceType);
+        if (!exists) {
+            this.serviceTypes.add(new ProviderServiceCategory(this, serviceType));
+        }
     }
 
     public Long getId() {
@@ -215,6 +228,14 @@ public class MechanicProfile {
 
     public void setSupportedCategories(List<MechanicVehicleCategory> supportedCategories) {
         this.supportedCategories = supportedCategories;
+    }
+
+    public Set<ProviderServiceCategory> getServiceTypes() {
+        return serviceTypes;
+    }
+
+    public void setServiceTypes(Set<ProviderServiceCategory> serviceTypes) {
+        this.serviceTypes = serviceTypes;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -191,7 +191,13 @@ export default function JobDetailsPage() {
           <div className="flex" style={{ flexDirection: 'column', gap: '0.75rem' }}>
             <div className="flex items-center gap-2 text-sm">
               <Car size={16} color="#667085" />
-              <span><strong>{job.vehicleBrand} {job.vehicleModel}</strong> ({job.vehicleRegistrationNumber}) · {formatCategory(job.vehicleCategory)}</span>
+              <span>
+                {job.vehicleBrand ? (
+                  <><strong>{job.vehicleBrand} {job.vehicleModel}</strong> ({job.vehicleRegistrationNumber}) · {formatCategory(job.vehicleCategory)}</>
+                ) : (
+                  <strong>{job.serviceTypeLabel || 'Home / On-Site Service'}</strong>
+                )}
+              </span>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <Calendar size={16} color="#667085" />

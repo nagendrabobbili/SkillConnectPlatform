@@ -98,8 +98,14 @@ export default function ManageBookingsPage() {
                     <div className="text-xs text-muted">{b.mechanicCity}</div>
                   </td>
                   <td>
-                    <div>{b.vehicleBrand} {b.vehicleModel}</div>
-                    <div className="text-xs text-muted">{formatCategory(b.vehicleCategory)}</div>
+                    {b.vehicleBrand ? (
+                      <>
+                        <div>{b.vehicleBrand} {b.vehicleModel}</div>
+                        <div className="text-xs text-muted">{formatCategory(b.vehicleCategory)}</div>
+                      </>
+                    ) : (
+                      <div>{b.serviceTypeLabel || 'Local Service'}</div>
+                    )}
                   </td>
                   <td>{formatServiceMode(b.serviceMode)}</td>
                   <td>{formatDate(b.scheduledDate)} {b.scheduledTime?.slice(0, 5)}</td>

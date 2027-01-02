@@ -91,8 +91,36 @@ public class AuthService {
         profile.setAvailable(true);
         profile.setApprovalStatus(MechanicApprovalStatus.PENDING_APPROVAL);
 
-        for (VehicleCategory category : request.getSupportedCategories()) {
-            profile.addSupportedCategory(category);
+        boolean hasServiceTypes = request.getServiceTypes() != null && !request.getServiceTypes().isEmpty();
+        boolean hasVehicleCategories = request.getSupportedCategories() != null && !request.getSupportedCategories().isEmpty();
+        if (!hasServiceTypes && !hasVehicleCategories) {
+            throw new BadRequestException("Please select at least one service category.");
+        }
+
+        if (hasServiceTypes) {
+            for (ServiceType st : request.getServiceTypes()) {
+                profile.addServiceType(st);
+                if (st.isVehicleRelated() && st.getLinkedVehicleCategory() != null) {
+                    boolean already = profile.getSupportedCategories().stream()
+                            .anyMatch(c -> c.getVehicleCategory() == st.getLinkedVehicleCategory());
+                    if (!already) {
+                        profile.addSupportedCategory(st.getLinkedVehicleCategory());
+                    }
+                }
+            }
+        }
+        if (hasVehicleCategories) {
+            for (VehicleCategory category : request.getSupportedCategories()) {
+                boolean already = profile.getSupportedCategories().stream()
+                        .anyMatch(c -> c.getVehicleCategory() == category);
+                if (!already) {
+                    profile.addSupportedCategory(category);
+                }
+                ServiceType mapped = ServiceType.fromVehicleCategory(category);
+                if (mapped != null) {
+                    profile.addServiceType(mapped);
+                }
+            }
         }
 
         profile = mechanicProfileRepository.save(profile);

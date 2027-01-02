@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, MapPin, ShieldCheck, XCircle } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatCategory, formatDate, getApiErrorMessage } from '../../services/formatUtils';
+import { formatServiceType } from '../../services/serviceCategories';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
@@ -91,9 +92,13 @@ export default function MechanicApprovalsPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {m.supportedCategories.map((cat) => (
-                  <span key={cat} className="badge badge-navy">{formatCategory(cat)}</span>
-                ))}
+                {m.serviceTypes?.length
+                  ? m.serviceTypes.map((st) => (
+                      <span key={st} className="badge badge-navy">{formatServiceType(st)}</span>
+                    ))
+                  : (m.supportedCategories || []).map((cat) => (
+                      <span key={cat} className="badge badge-navy">{formatCategory(cat)}</span>
+                    ))}
               </div>
 
               <div className="text-sm text-muted">

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Briefcase, CalendarPlus, MapPin, Phone, Star } from 'lucide-react';
+import { Briefcase, CalendarPlus, MapPin, PackageCheck, Phone, Star } from 'lucide-react';
 import { customerService } from '../../services/customerService';
 import { formatCategory, formatDate, getApiErrorMessage } from '../../services/formatUtils';
+import { formatServiceType } from '../../services/serviceCategories';
 import BackButton from '../../components/BackButton';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import Loader from '../../components/Loader';
@@ -15,9 +16,11 @@ export default function MechanicDetailsPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const category = searchParams.get('category') || '';
+  const serviceType = searchParams.get('serviceType') || '';
 
   const [mechanic, setMechanic] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [spareParts, setSpareParts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -25,16 +28,18 @@ export default function MechanicDetailsPage() {
     let active = true;
     async function load() {
       try {
-        const [details, reviewList] = await Promise.all([
+        const [details, reviewList, partsList] = await Promise.all([
           customerService.getMechanicDetails(id),
           customerService.getMechanicReviews(id),
+          customerService.getProviderSpareParts(id).catch(() => []),
         ]);
         if (active) {
           setMechanic(details);
           setReviews(reviewList);
+          setSpareParts(partsList);
         }
       } catch (err) {
-        if (active) setError(getApiErrorMessage(err, 'Mechanic details could not be loaded.'));
+        if (active) setError(getApiErrorMessage(err, 'Service provider details could not be loaded.'));
       } finally {
         if (active) setLoading(false);
       }
@@ -43,9 +48,18 @@ export default function MechanicDetailsPage() {
     return () => { active = false; };
   }, [id]);
 
-  if (loading) return <Loader text="Loading mechanic profile..." />;
+  if (loading) return <Loader text="Loading profile..." />;
 
-  const backLink = category ? `/customer/mechanics?category=${category}` : '/customer/mechanics';
+  const backLink = serviceType
+    ? `/customer/mechanics?serviceType=${serviceType}`
+    : category
+      ? `/customer/mechanics?category=${category}`
+      : '/customer/mechanics';
+  const bookQuery = serviceType
+    ? `?serviceType=${serviceType}`
+    : category
+      ? `?category=${category}`
+      : '';
 
   if (error || !mechanic) {
     return (
@@ -83,7 +97,7 @@ export default function MechanicDetailsPage() {
           </div>
 
           <Link
-            to={`/customer/mechanics/${mechanic.id}/book${category ? `?category=${category}` : ''}`}
+            to={`/customer/mechanics/${mechanic.id}/book${bookQuery}`}
             className="btn btn-accent btn-lg"
             style={{ pointerEvents: mechanic.available ? 'auto' : 'none', opacity: mechanic.available ? 1 : 0.5 }}
           >
@@ -93,9 +107,13 @@ export default function MechanicDetailsPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 mb-4">
-          {mechanic.supportedCategories.map((cat) => (
-            <span key={cat} className="badge badge-navy">{formatCategory(cat)}</span>
-          ))}
+          {mechanic.serviceTypes?.length
+            ? mechanic.serviceTypes.map((st) => (
+                <span key={st} className="badge badge-navy">{formatServiceType(st)}</span>
+              ))
+            : (mechanic.supportedCategories || []).map((cat) => (
+                <span key={cat} className="badge badge-navy">{formatCategory(cat)}</span>
+              ))}
         </div>
 
         <div className="form-grid" style={{ gap: '1rem', marginTop: '1rem' }}>
@@ -123,11 +141,27 @@ export default function MechanicDetailsPage() {
 
         {mechanic.bio && (
           <div className="mt-6">
-            <h2 className="card-title">About the Mechanic</h2>
+            <h2 className="card-title">About the Service Professional</h2>
             <p className="text-sm text-muted" style={{ whiteSpace: 'pre-line' }}>{mechanic.bio}</p>
           </div>
         )}
       </div>
+
+      {spareParts.length > 0 && (
+        <div className="card mt-6">
+          <div className="flex items-center gap-2 mb-3">
+            <PackageCheck size={20} color="#16845b" />
+            <h2 className="card-title" style={{ marginBottom: 0 }}>In-Stock Spare Parts &amp; Materials ({spareParts.length})</h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {spareParts.map((part) => (
+              <span key={part.id} className="badge badge-success">
+                {part.partName}{part.estimatedPrice != null ? ` (₹${part.estimatedPrice})` : ''}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {mechanic.latitude != null && mechanic.longitude != null && (
         <div className="card mt-6">

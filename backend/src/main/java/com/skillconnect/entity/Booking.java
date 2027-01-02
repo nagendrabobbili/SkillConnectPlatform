@@ -30,13 +30,17 @@ public class Booking {
     @JoinColumn(name = "mechanic_id", nullable = false, foreignKey = @ForeignKey(name = "fk_bookings_mechanic"))
     private MechanicProfile mechanic;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "vehicle_id", nullable = false, foreignKey = @ForeignKey(name = "fk_bookings_vehicle"))
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "vehicle_id", nullable = true, foreignKey = @ForeignKey(name = "fk_bookings_vehicle"))
     private Vehicle vehicle;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "vehicle_category", nullable = false, length = 20)
+    @Column(name = "vehicle_category", nullable = true, length = 20)
     private VehicleCategory vehicleCategory;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "service_type", nullable = true, length = 40)
+    private ServiceType serviceType;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "service_mode", nullable = false, length = 25)
@@ -137,6 +141,14 @@ public class Booking {
 
     public void setVehicleCategory(VehicleCategory vehicleCategory) {
         this.vehicleCategory = vehicleCategory;
+    }
+
+    public ServiceType getServiceType() {
+        return serviceType;
+    }
+
+    public void setServiceType(ServiceType serviceType) {
+        this.serviceType = serviceType;
     }
 
     public ServiceMode getServiceMode() {

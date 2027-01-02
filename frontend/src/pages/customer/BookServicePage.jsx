@@ -3,12 +3,14 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Building2, CalendarCheck, Home, Plus } from 'lucide-react';
 import { customerService } from '../../services/customerService';
 import { formatCategory, getApiErrorMessage, getApiFieldErrors } from '../../services/formatUtils';
+import { formatServiceType, isVehicleServiceType } from '../../services/serviceCategories';
 import { useBookingDraft } from '../../context/BookingDraftContext';
 import BackButton from '../../components/BackButton';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
-import MapView from '../../components/MapView';
+import VoiceInputButton from '../../components/VoiceInputButton';
+import LocationPicker from '../../components/LocationPicker';
 
 export default function BookServicePage() {
   const { id: mechanicId } = useParams();
@@ -17,6 +19,8 @@ export default function BookServicePage() {
   const { draft, updateDraft, resetDraft } = useBookingDraft();
 
   const categoryHint = searchParams.get('category') || draft.category || '';
+  const serviceTypeParam = searchParams.get('serviceType') || '';
+  const [selectedServiceType, setSelectedServiceType] = useState(serviceTypeParam);
 
   const [mechanic, setMechanic] = useState(null);
   const [vehicles, setVehicles] = useState([]);
@@ -49,11 +53,19 @@ export default function BookServicePage() {
         setVehicles(vehList);
 
         const eligible = vehList.filter((v) =>
-          mechData.supportedCategories.includes(v.category)
+          (mechData.supportedCategories || []).includes(v.category)
         );
-        const defaultCat = mechData.supportedCategories.includes(categoryHint)
+        const availableTypes = mechData.serviceTypes?.length
+          ? mechData.serviceTypes
+          : (mechData.supportedCategories || []).map((c) =>
+              c === 'TWO_WHEELER' ? 'TWO_WHEELER_MECHANIC' : 'FOUR_WHEELER_MECHANIC'
+            );
+        if (!serviceTypeParam && availableTypes.length > 0) {
+          setSelectedServiceType(availableTypes[0]);
+        }
+        const defaultCat = (mechData.supportedCategories || []).includes(categoryHint)
           ? categoryHint
-          : mechData.supportedCategories[0];
+          : mechData.supportedCategories?.[0] || 'TWO_WHEELER';
         setNewVehicle((prev) => ({ ...prev, category: defaultCat }));
 
         const patch = {};
@@ -82,8 +94,10 @@ export default function BookServicePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mechanicId]);
 
+  const requiresVehicle = isVehicleServiceType(selectedServiceType);
+
   const eligibleVehicles = mechanic
-    ? vehicles.filter((v) => mechanic.supportedCategories.includes(v.category))
+    ? vehicles.filter((v) => (mechanic.supportedCategories || []).includes(v.category))
     : [];
 
   async function handleAddVehicleInline(event) {
@@ -116,7 +130,7 @@ export default function BookServicePage() {
     setError('');
     setFieldErrors({});
 
-    if (!draft.vehicleId) {
+    if (requiresVehicle && !draft.vehicleId) {
       setFieldErrors({ vehicleId: 'Please select or add a matching vehicle.' });
       return;
     }
@@ -129,7 +143,8 @@ export default function BookServicePage() {
     try {
       const created = await customerService.createBooking({
         mechanicId: Number(mechanicId),
-        vehicleId: Number(draft.vehicleId),
+        vehicleId: requiresVehicle ? Number(draft.vehicleId) : null,
+        serviceType: selectedServiceType || null,
         serviceMode: draft.serviceMode,
         problemDescription: draft.problemDescription.trim(),
         scheduledDate: draft.scheduledDate,
@@ -188,7 +203,24 @@ export default function BookServicePage() {
 
       <div className="card">
         <form onSubmit={handleConfirmBooking} noValidate className="flex" style={{ flexDirection: 'column', gap: '1.5rem' }}>
-          {/* Vehicle selection */}
+          {/* Service Category Selection (when provider offers multiple services) */}
+          {mechanic.serviceTypes?.length > 1 && (
+            <div>
+              <h2 className="card-title">Service Type</h2>
+              <select
+                className="form-select"
+                value={selectedServiceType}
+                onChange={(e) => setSelectedServiceType(e.target.value)}
+              >
+                {mechanic.serviceTypes.map((st) => (
+                  <option key={st} value={st}>{formatServiceType(st)}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Vehicle selection (only for vehicle mechanic bookings) */}
+          {requiresVehicle && (
           <div>
             <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
               <h2 className="card-title" style={{ marginBottom: 0 }}>1. Select Your Vehicle</h2>
@@ -284,6 +316,7 @@ export default function BookServicePage() {
               </div>
             )}
           </div>
+          )}
 
           {/* Service Mode */}
           <div>
@@ -361,10 +394,20 @@ export default function BookServicePage() {
                 <textarea
                   id="bk-desc"
                   className={`form-textarea ${fieldErrors.problemDescription ? 'has-error' : ''}`}
-                  placeholder="Describe the issue clearly (e.g. engine oil change, squeaking front brake pads, battery starting issue)."
+                  placeholder="Type or tap the microphone below to speak your problem (e.g. bike not starting, brake noise, oil change)."
                   value={draft.problemDescription}
                   onChange={(e) => updateDraft({ problemDescription: e.target.value })}
                   required
+                />
+                <VoiceInputButton
+                  label="Speak Your Problem"
+                  onTranscript={(spoken) =>
+                    updateDraft({
+                      problemDescription: draft.problemDescription
+                        ? `${draft.problemDescription.trim()} ${spoken}`
+                        : spoken,
+                    })
+                  }
                 />
                 {fieldErrors.problemDescription && (
                   <span className="form-error">{fieldErrors.problemDescription}</span>
@@ -374,6 +417,23 @@ export default function BookServicePage() {
               {draft.serviceMode === 'HOME_SERVICE' && (
                 <>
                   <div className="form-group full-width">
+                    <LocationPicker
+                      label="Find Your Service Location (GPS or Search)"
+                      latitude={draft.serviceLatitude}
+                      longitude={draft.serviceLongitude}
+                      addressHint={draft.serviceAddress}
+                      markerTitle="Your service location"
+                      height={240}
+                      onSelectLocation={({ lat, lng, address }) =>
+                        updateDraft({
+                          serviceLatitude: lat,
+                          serviceLongitude: lng,
+                          ...(address ? { serviceAddress: address } : {}),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="form-group full-width">
                     <label htmlFor="bk-addr" className="form-label">
                       Service Address <span className="form-required">*</span>
                     </label>
@@ -381,7 +441,7 @@ export default function BookServicePage() {
                       id="bk-addr"
                       type="text"
                       className={`form-input ${fieldErrors.serviceAddress ? 'has-error' : ''}`}
-                      placeholder="House number, street, area, landmark, city"
+                      placeholder="Auto-filled from GPS/search, or enter house number, street, landmark"
                       value={draft.serviceAddress}
                       onChange={(e) => updateDraft({ serviceAddress: e.target.value })}
                       required
@@ -389,23 +449,6 @@ export default function BookServicePage() {
                     {fieldErrors.serviceAddress && (
                       <span className="form-error">{fieldErrors.serviceAddress}</span>
                     )}
-                  </div>
-                  <div className="form-group full-width">
-                    <span className="form-label">Pin Service Location on Map (Optional)</span>
-                    <div className="mt-2">
-                      <MapView
-                        height={220}
-                        zoom={12}
-                        markers={
-                          draft.serviceLatitude != null && draft.serviceLongitude != null
-                            ? [{ id: 'svc', lat: draft.serviceLatitude, lng: draft.serviceLongitude, title: 'Your service location' }]
-                            : []
-                        }
-                        onPickLocation={(lat, lng) =>
-                          updateDraft({ serviceLatitude: Number(lat.toFixed(6)), serviceLongitude: Number(lng.toFixed(6)) })
-                        }
-                      />
-                    </div>
                   </div>
                 </>
               )}

@@ -5,6 +5,8 @@ import com.skillconnect.dto.review.ReviewDto;
 import com.skillconnect.entity.MechanicApprovalStatus;
 import com.skillconnect.entity.MechanicProfile;
 import com.skillconnect.entity.MechanicVehicleCategory;
+import com.skillconnect.entity.ProviderServiceCategory;
+import com.skillconnect.entity.ServiceType;
 import com.skillconnect.entity.VehicleCategory;
 import com.skillconnect.exception.ResourceNotFoundException;
 import com.skillconnect.repository.MechanicProfileRepository;
@@ -35,6 +37,7 @@ public class MechanicDiscoveryService {
 
     @Transactional(readOnly = true)
     public List<MechanicDto> findApprovedMechanics(VehicleCategory category,
+                                                   ServiceType serviceType,
                                                    String city,
                                                    Integer minExperience,
                                                    Double minRating,
@@ -49,7 +52,20 @@ public class MechanicDiscoveryService {
             predicates.add(cb.equal(root.get("approvalStatus"), MechanicApprovalStatus.APPROVED));
             predicates.add(cb.isTrue(root.join("user", JoinType.INNER).get("active")));
 
-            if (category != null) {
+            if (serviceType != null) {
+                Join<MechanicProfile, ProviderServiceCategory> stJoin =
+                        root.join("serviceTypes", JoinType.LEFT);
+                if (serviceType.isVehicleRelated() && serviceType.getLinkedVehicleCategory() != null) {
+                    Join<MechanicProfile, MechanicVehicleCategory> catJoin =
+                            root.join("supportedCategories", JoinType.LEFT);
+                    predicates.add(cb.or(
+                            cb.equal(stJoin.get("serviceType"), serviceType),
+                            cb.equal(catJoin.get("vehicleCategory"), serviceType.getLinkedVehicleCategory())
+                    ));
+                } else {
+                    predicates.add(cb.equal(stJoin.get("serviceType"), serviceType));
+                }
+            } else if (category != null) {
                 Join<MechanicProfile, MechanicVehicleCategory> catJoin =
                         root.join("supportedCategories", JoinType.INNER);
                 predicates.add(cb.equal(catJoin.get("vehicleCategory"), category));

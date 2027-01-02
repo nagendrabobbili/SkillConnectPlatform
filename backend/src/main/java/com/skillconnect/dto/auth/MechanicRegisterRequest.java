@@ -1,5 +1,6 @@
 package com.skillconnect.dto.auth;
 
+import com.skillconnect.entity.ServiceType;
 import com.skillconnect.entity.VehicleCategory;
 import jakarta.validation.constraints.*;
 
@@ -32,8 +33,10 @@ public class MechanicRegisterRequest {
     @Size(max = 160, message = "Specialization must not exceed 160 characters.")
     private String specialization;
 
-    @NotEmpty(message = "Select at least one supported vehicle category.")
     private Set<VehicleCategory> supportedCategories;
+
+    // v2: supports all local services (mechanics + plumbing, electrical, carpentry, etc.)
+    private Set<ServiceType> serviceTypes;
 
     @Size(max = 160, message = "Workshop name must not exceed 160 characters.")
     private String workshopName;
@@ -109,6 +112,14 @@ public class MechanicRegisterRequest {
 
     public void setSupportedCategories(Set<VehicleCategory> supportedCategories) {
         this.supportedCategories = supportedCategories;
+    }
+
+    public Set<ServiceType> getServiceTypes() {
+        return serviceTypes;
+    }
+
+    public void setServiceTypes(Set<ServiceType> serviceTypes) {
+        this.serviceTypes = serviceTypes;
     }
 
     public String getWorkshopName() {

@@ -1,6 +1,7 @@
 package com.skillconnect.dto.booking;
 
 import com.skillconnect.entity.ServiceMode;
+import com.skillconnect.entity.ServiceType;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,11 +12,13 @@ import java.time.LocalTime;
 
 public class BookingCreateRequest {
 
-    @NotNull(message = "Please select a mechanic.")
+    @NotNull(message = "Please select a service provider.")
     private Long mechanicId;
 
-    @NotNull(message = "Please select a vehicle.")
+    // Required only for vehicle mechanic bookings; optional for home services (plumbing, electrical, etc.)
     private Long vehicleId;
+
+    private ServiceType serviceType;
 
     @NotNull(message = "Please choose Home Service or Workshop Service.")
     private ServiceMode serviceMode;
@@ -54,6 +57,14 @@ public class BookingCreateRequest {
 
     public void setVehicleId(Long vehicleId) {
         this.vehicleId = vehicleId;
+    }
+
+    public ServiceType getServiceType() {
+        return serviceType;
+    }
+
+    public void setServiceType(ServiceType serviceType) {
+        this.serviceType = serviceType;
     }
 
     public ServiceMode getServiceMode() {

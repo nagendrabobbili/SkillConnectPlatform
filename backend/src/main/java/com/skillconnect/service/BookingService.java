@@ -45,25 +45,49 @@ public class BookingService {
         CustomerProfile customer = customerProfileRepository.findByUserId(customerUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer profile not found."));
 
-        Vehicle vehicle = vehicleRepository.findByIdAndCustomerId(request.getVehicleId(), customer.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Selected vehicle was not found in your account."));
-
         MechanicProfile mechanic = mechanicProfileRepository.findByIdWithDetails(request.getMechanicId())
-                .orElseThrow(() -> new ResourceNotFoundException("Selected mechanic was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("Selected service provider was not found."));
 
         if (mechanic.getApprovalStatus() != MechanicApprovalStatus.APPROVED || !mechanic.getUser().isActive()) {
-            throw new BadRequestException("Selected mechanic is not currently approved to receive bookings.");
+            throw new BadRequestException("Selected service provider is not currently approved to receive bookings.");
         }
 
         if (!mechanic.isAvailable()) {
-            throw new BadRequestException("Selected mechanic is currently unavailable. Please choose another mechanic.");
+            throw new BadRequestException("Selected service provider is currently unavailable. Please choose another professional.");
         }
 
-        boolean supportsCategory = mechanic.getSupportedCategories().stream()
-                .anyMatch(c -> c.getVehicleCategory() == vehicle.getCategory());
-        if (!supportsCategory) {
-            throw new BadRequestException("Selected mechanic does not support "
-                    + vehicle.getCategory().name().replace('_', ' ').toLowerCase() + " vehicles.");
+        ServiceType requestedType = request.getServiceType();
+        boolean needsVehicle = requestedType == null || requestedType.isVehicleRelated();
+
+        Vehicle vehicle = null;
+        VehicleCategory vehicleCategory = null;
+
+        if (needsVehicle) {
+            if (request.getVehicleId() == null) {
+                throw new BadRequestException("Please select a vehicle for this vehicle mechanic booking.");
+            }
+            vehicle = vehicleRepository.findByIdAndCustomerId(request.getVehicleId(), customer.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Selected vehicle was not found in your account."));
+            vehicleCategory = vehicle.getCategory();
+            if (requestedType == null) {
+                requestedType = ServiceType.fromVehicleCategory(vehicleCategory);
+            }
+
+            final VehicleCategory checkCat = vehicleCategory;
+            boolean supportsCategory = mechanic.getSupportedCategories().stream()
+                    .anyMatch(c -> c.getVehicleCategory() == checkCat);
+            if (!supportsCategory) {
+                throw new BadRequestException("Selected mechanic does not support "
+                        + checkCat.name().replace('_', ' ').toLowerCase() + " vehicles.");
+            }
+        } else {
+            final ServiceType checkType = requestedType;
+            boolean supportsType = mechanic.getServiceTypes().stream()
+                    .anyMatch(s -> s.getServiceType() == checkType);
+            if (!supportsType) {
+                throw new BadRequestException("Selected provider does not offer "
+                        + checkType.getDisplayName() + " service.");
+            }
         }
 
         String serviceAddress;
@@ -90,7 +114,8 @@ public class BookingService {
         booking.setCustomer(customer);
         booking.setMechanic(mechanic);
         booking.setVehicle(vehicle);
-        booking.setVehicleCategory(vehicle.getCategory());
+        booking.setVehicleCategory(vehicleCategory);
+        booking.setServiceType(requestedType);
         booking.setServiceMode(request.getServiceMode());
         booking.setProblemDescription(request.getProblemDescription().trim());
         booking.setScheduledDate(request.getScheduledDate());

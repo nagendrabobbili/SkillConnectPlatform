@@ -11,6 +11,7 @@ import {
   UserCheck,
   Wrench,
 } from 'lucide-react';
+import { SERVICE_CATEGORIES } from '../../services/serviceCategories';
 import heroWorkshopImg from '../../assets/hero-workshop.jpg';
 import twoWheelerImg from '../../assets/two-wheeler.jpg';
 import fourWheelerImg from '../../assets/four-wheeler.jpg';
@@ -83,12 +84,12 @@ export default function HomePage() {
               Vehicle Service Platform
             </span>
             <h1 className="hero-title">
-              Find trusted mechanics for your bike, scooter, car, or SUV.
+              Trusted local mechanics &amp; home service professionals at your doorstep.
             </h1>
             <p className="hero-description">
-              SkillConnect helps vehicle owners discover admin-verified mechanics by vehicle
-              category and location, book home or workshop servicing, and track every job
-              until completion.
+              Find verified local pros for Two &amp; Four Wheeler servicing, Plumbing, Electrical,
+              Carpentry, AC &amp; Appliance Repair, Cleaning, and Painting. Speak your problem with
+              voice assist and get matched with nearby pros who carry the right spare parts.
             </p>
             <div className="hero-ctas">
               <Link to="/register/customer" className="btn btn-accent btn-lg">
@@ -120,6 +121,42 @@ export default function HomePage() {
               src={heroWorkshopImg}
               alt="Certified mechanic inspecting a car engine bay in a clean workshop"
             />
+          </div>
+        </div>
+      </section>
+
+      {/* All Available Local Services */}
+      <section className="home-section">
+        <div className="container">
+          <div className="section-header">
+            <div className="section-kicker">Local Services Directory</div>
+            <h2 className="section-title">One platform for every local repair &amp; home service</h2>
+            <p className="section-desc">
+              Choose the service you need — book at your home or visit a nearby workshop.
+            </p>
+          </div>
+
+          <div className="benefits-grid">
+            {SERVICE_CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              return (
+                <Link
+                  key={cat.code}
+                  to={`/customer/mechanics?serviceType=${cat.code}${cat.legacyVehicleCategory ? `&category=${cat.legacyVehicleCategory}` : ''}`}
+                  className="benefit-card"
+                  style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}
+                >
+                  <span className="benefit-icon" aria-hidden="true" style={{ marginBottom: 0 }}>
+                    <Icon size={20} color="#e87524" />
+                  </span>
+                  <h3>{cat.label}</h3>
+                  <p className="text-sm text-muted">{cat.description}</p>
+                  <span className="text-xs font-semibold mt-1" style={{ color: 'var(--color-accent)' }}>
+                    Explore nearby pros →
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>

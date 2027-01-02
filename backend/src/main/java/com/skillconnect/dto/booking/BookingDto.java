@@ -3,6 +3,7 @@ package com.skillconnect.dto.booking;
 import com.skillconnect.dto.review.ReviewDto;
 import com.skillconnect.entity.BookingStatus;
 import com.skillconnect.entity.ServiceMode;
+import com.skillconnect.entity.ServiceType;
 import com.skillconnect.entity.VehicleCategory;
 
 import java.time.LocalDate;
@@ -24,6 +25,8 @@ public class BookingDto {
     private String mechanicCity;
     private Long vehicleId;
     private VehicleCategory vehicleCategory;
+    private ServiceType serviceType;
+    private String serviceTypeLabel;
     private String vehicleBrand;
     private String vehicleModel;
     private String vehicleRegistrationNumber;
@@ -153,6 +156,22 @@ public class BookingDto {
 
     public void setVehicleCategory(VehicleCategory vehicleCategory) {
         this.vehicleCategory = vehicleCategory;
+    }
+
+    public ServiceType getServiceType() {
+        return serviceType;
+    }
+
+    public void setServiceType(ServiceType serviceType) {
+        this.serviceType = serviceType;
+    }
+
+    public String getServiceTypeLabel() {
+        return serviceTypeLabel;
+    }
+
+    public void setServiceTypeLabel(String serviceTypeLabel) {
+        this.serviceTypeLabel = serviceTypeLabel;
     }
 
     public String getVehicleBrand() {

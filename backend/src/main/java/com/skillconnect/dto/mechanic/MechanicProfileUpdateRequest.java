@@ -1,5 +1,6 @@
 package com.skillconnect.dto.mechanic;
 
+import com.skillconnect.entity.ServiceType;
 import com.skillconnect.entity.VehicleCategory;
 import jakarta.validation.constraints.*;
 
@@ -41,8 +42,9 @@ public class MechanicProfileUpdateRequest {
     private Double latitude;
     private Double longitude;
 
-    @NotEmpty(message = "Select at least one supported vehicle category.")
     private Set<VehicleCategory> supportedCategories;
+
+    private Set<ServiceType> serviceTypes;
 
     public MechanicProfileUpdateRequest() {
     }
@@ -133,5 +135,13 @@ public class MechanicProfileUpdateRequest {
 
     public void setSupportedCategories(Set<VehicleCategory> supportedCategories) {
         this.supportedCategories = supportedCategories;
+    }
+
+    public Set<ServiceType> getServiceTypes() {
+        return serviceTypes;
+    }
+
+    public void setServiceTypes(Set<ServiceType> serviceTypes) {
+        this.serviceTypes = serviceTypes;
     }
 }

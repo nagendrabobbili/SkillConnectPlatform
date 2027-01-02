@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Wrench } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatCategory, getApiErrorMessage } from '../../services/formatUtils';
+import { formatServiceType } from '../../services/serviceCategories';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import StatusBadge from '../../components/StatusBadge';
@@ -111,9 +112,13 @@ export default function ManageMechanicsPage() {
                   </td>
                   <td>
                     <div className="flex flex-wrap gap-2">
-                      {m.supportedCategories.map((c) => (
-                        <span key={c} className="badge badge-navy">{formatCategory(c)}</span>
-                      ))}
+                      {m.serviceTypes?.length
+                        ? m.serviceTypes.map((st) => (
+                            <span key={st} className="badge badge-navy">{formatServiceType(st)}</span>
+                          ))
+                        : (m.supportedCategories || []).map((c) => (
+                            <span key={c} className="badge badge-navy">{formatCategory(c)}</span>
+                          ))}
                     </div>
                   </td>
                   <td>{m.city}</td>

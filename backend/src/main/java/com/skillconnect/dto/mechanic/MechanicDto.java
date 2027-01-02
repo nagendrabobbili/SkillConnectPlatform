@@ -1,6 +1,7 @@
 package com.skillconnect.dto.mechanic;
 
 import com.skillconnect.entity.MechanicApprovalStatus;
+import com.skillconnect.entity.ServiceType;
 import com.skillconnect.entity.VehicleCategory;
 
 import java.time.LocalDateTime;
@@ -27,6 +28,7 @@ public class MechanicDto {
     private double averageRating;
     private int totalReviews;
     private List<VehicleCategory> supportedCategories;
+    private List<ServiceType> serviceTypes;
     private LocalDateTime createdAt;
 
     public MechanicDto() {
@@ -190,6 +192,14 @@ public class MechanicDto {
 
     public void setSupportedCategories(List<VehicleCategory> supportedCategories) {
         this.supportedCategories = supportedCategories;
+    }
+
+    public List<ServiceType> getServiceTypes() {
+        return serviceTypes;
+    }
+
+    public void setServiceTypes(List<ServiceType> serviceTypes) {
+        this.serviceTypes = serviceTypes;
     }
 
     public LocalDateTime getCreatedAt() {

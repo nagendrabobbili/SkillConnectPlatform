@@ -6,8 +6,10 @@ import com.skillconnect.dto.mechanic.MechanicProfileUpdateRequest;
 import com.skillconnect.dto.review.ReviewDto;
 import com.skillconnect.entity.BookingStatus;
 import com.skillconnect.entity.MechanicProfile;
+import com.skillconnect.entity.ServiceType;
 import com.skillconnect.entity.User;
 import com.skillconnect.entity.VehicleCategory;
+import com.skillconnect.exception.BadRequestException;
 import com.skillconnect.exception.ConflictException;
 import com.skillconnect.exception.ResourceNotFoundException;
 import com.skillconnect.repository.BookingRepository;
@@ -85,9 +87,32 @@ public class MechanicService {
         mp.setLatitude(request.getLatitude());
         mp.setLongitude(request.getLongitude());
 
+        boolean hasServiceTypes = request.getServiceTypes() != null && !request.getServiceTypes().isEmpty();
+        boolean hasVehicleCategories = request.getSupportedCategories() != null && !request.getSupportedCategories().isEmpty();
+        if (!hasServiceTypes && !hasVehicleCategories) {
+            throw new BadRequestException("Select at least one service category.");
+        }
+
         mp.getSupportedCategories().clear();
-        for (VehicleCategory category : request.getSupportedCategories()) {
-            mp.addSupportedCategory(category);
+        mp.getServiceTypes().clear();
+        if (hasServiceTypes) {
+            for (ServiceType st : request.getServiceTypes()) {
+                mp.addServiceType(st);
+                if (st.isVehicleRelated() && st.getLinkedVehicleCategory() != null) {
+                    boolean already = mp.getSupportedCategories().stream()
+                            .anyMatch(c -> c.getVehicleCategory() == st.getLinkedVehicleCategory());
+                    if (!already) mp.addSupportedCategory(st.getLinkedVehicleCategory());
+                }
+            }
+        }
+        if (hasVehicleCategories) {
+            for (VehicleCategory category : request.getSupportedCategories()) {
+                boolean already = mp.getSupportedCategories().stream()
+                        .anyMatch(c -> c.getVehicleCategory() == category);
+                if (!already) mp.addSupportedCategory(category);
+                ServiceType mapped = ServiceType.fromVehicleCategory(category);
+                if (mapped != null) mp.addServiceType(mapped);
+            }
         }
 
         userRepository.save(user);

@@ -6,6 +6,7 @@ import com.skillconnect.dto.booking.BookingDto;
 import com.skillconnect.dto.customer.CustomerProfileDto;
 import com.skillconnect.dto.customer.VehicleDto;
 import com.skillconnect.dto.mechanic.MechanicDto;
+import com.skillconnect.dto.mechanic.SparePartDto;
 import com.skillconnect.dto.review.ReviewDto;
 import com.skillconnect.entity.*;
 
@@ -92,7 +93,29 @@ public final class DtoMapper {
                 .distinct()
                 .toList();
         dto.setSupportedCategories(categories);
+        List<ServiceType> serviceTypes = profile.getServiceTypes().stream()
+                .map(ProviderServiceCategory::getServiceType)
+                .distinct()
+                .toList();
+        if (serviceTypes.isEmpty() && !categories.isEmpty()) {
+            serviceTypes = categories.stream()
+                    .map(ServiceType::fromVehicleCategory)
+                    .filter(java.util.Objects::nonNull)
+                    .toList();
+        }
+        dto.setServiceTypes(serviceTypes);
         dto.setCreatedAt(profile.getCreatedAt());
+        return dto;
+    }
+
+    public static SparePartDto toSparePartDto(ProviderSparePart part) {
+        SparePartDto dto = new SparePartDto();
+        dto.setId(part.getId());
+        dto.setPartName(part.getPartName());
+        dto.setServiceType(part.getServiceType());
+        dto.setInStock(part.isInStock());
+        dto.setEstimatedPrice(part.getEstimatedPrice());
+        dto.setUpdatedAt(part.getUpdatedAt());
         return dto;
     }
 
@@ -137,11 +160,20 @@ public final class DtoMapper {
         dto.setWorkshopName(booking.getMechanic().getWorkshopName());
         dto.setWorkshopAddress(booking.getMechanic().getWorkshopAddress());
         dto.setMechanicCity(booking.getMechanic().getCity());
-        dto.setVehicleId(booking.getVehicle().getId());
+        if (booking.getVehicle() != null) {
+            dto.setVehicleId(booking.getVehicle().getId());
+            dto.setVehicleBrand(booking.getVehicle().getBrand());
+            dto.setVehicleModel(booking.getVehicle().getModel());
+            dto.setVehicleRegistrationNumber(booking.getVehicle().getRegistrationNumber());
+        }
         dto.setVehicleCategory(booking.getVehicleCategory());
-        dto.setVehicleBrand(booking.getVehicle().getBrand());
-        dto.setVehicleModel(booking.getVehicle().getModel());
-        dto.setVehicleRegistrationNumber(booking.getVehicle().getRegistrationNumber());
+        dto.setServiceType(booking.getServiceType());
+        if (booking.getServiceType() != null) {
+            dto.setServiceTypeLabel(booking.getServiceType().getDisplayName());
+        } else if (booking.getVehicleCategory() != null) {
+            ServiceType derived = ServiceType.fromVehicleCategory(booking.getVehicleCategory());
+            if (derived != null) dto.setServiceTypeLabel(derived.getDisplayName());
+        }
         dto.setServiceMode(booking.getServiceMode());
         dto.setProblemDescription(booking.getProblemDescription());
         dto.setScheduledDate(booking.getScheduledDate());

@@ -1,9 +1,10 @@
-import { CalendarCheck, Car, LayoutDashboard, Search, User } from 'lucide-react';
+import { CalendarCheck, Car, LayoutDashboard, Search, Sparkles, User } from 'lucide-react';
 import PortalLayout from './PortalLayout';
 
 const CUSTOMER_NAV = [
   { to: '/customer/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/customer/vehicles/select', label: 'Find a Mechanic', icon: Search },
+  { to: '/customer/assistant', label: 'AI Service Finder', icon: Sparkles },
+  { to: '/customer/vehicles/select', label: 'Browse Services', icon: Search },
   { to: '/customer/bookings', label: 'My Bookings', icon: CalendarCheck },
   { to: '/customer/vehicles', label: 'My Vehicles', icon: Car, end: true },
   { to: '/customer/profile', label: 'My Profile', icon: User },

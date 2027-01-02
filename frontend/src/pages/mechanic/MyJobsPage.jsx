@@ -107,8 +107,14 @@ export default function MyJobsPage() {
                     <div className="text-xs text-muted">{job.customerPhone}</div>
                   </td>
                   <td>
-                    <div>{job.vehicleBrand} {job.vehicleModel}</div>
-                    <div className="text-xs text-muted">{formatCategory(job.vehicleCategory)} · {job.vehicleRegistrationNumber}</div>
+                    {job.vehicleBrand ? (
+                      <>
+                        <div>{job.vehicleBrand} {job.vehicleModel}</div>
+                        <div className="text-xs text-muted">{formatCategory(job.vehicleCategory)} · {job.vehicleRegistrationNumber}</div>
+                      </>
+                    ) : (
+                      <div>{job.serviceTypeLabel || 'Local Service'}</div>
+                    )}
                   </td>
                   <td>{formatServiceMode(job.serviceMode)}</td>
                   <td>

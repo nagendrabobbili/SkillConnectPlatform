@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { List, Map, MapPin, RotateCcw, Search, Star, Wrench } from 'lucide-react';
+import { List, LocateFixed, Map, MapPin, RotateCcw, Search, Star, Wrench } from 'lucide-react';
 import { customerService } from '../../services/customerService';
+import { getCurrentCoordinates, reverseGeocode } from '../../services/locationService';
 import { formatCategory, getApiErrorMessage } from '../../services/formatUtils';
+import { SERVICE_CATEGORIES, formatServiceType } from '../../services/serviceCategories';
 import { useBookingDraft } from '../../context/BookingDraftContext';
 import BackButton from '../../components/BackButton';
 import Breadcrumbs from '../../components/Breadcrumbs';
@@ -16,10 +18,21 @@ export default function FindMechanicsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { draft, updateDraft } = useBookingDraft();
 
-  const initialCategory = searchParams.get('category') || draft.category || 'TWO_WHEELER';
+  const initialServiceType =
+    searchParams.get('serviceType') ||
+    (searchParams.get('category') === 'FOUR_WHEELER'
+      ? 'FOUR_WHEELER_MECHANIC'
+      : searchParams.get('category') === 'TWO_WHEELER'
+        ? 'TWO_WHEELER_MECHANIC'
+        : draft.category === 'FOUR_WHEELER'
+          ? 'FOUR_WHEELER_MECHANIC'
+          : draft.category === 'TWO_WHEELER'
+            ? 'TWO_WHEELER_MECHANIC'
+            : '');
 
   const [filters, setFilters] = useState({
-    category: initialCategory,
+    serviceType: initialServiceType,
+    category: '',
     city: '',
     minExperience: '',
     minRating: '',
@@ -30,6 +43,7 @@ export default function FindMechanicsPage() {
   const [mechanics, setMechanics] = useState([]);
   const [viewMode, setViewMode] = useState('list');
   const [loading, setLoading] = useState(true);
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
 
   const loadMechanics = useCallback(async (activeFilters) => {
@@ -46,21 +60,21 @@ export default function FindMechanicsPage() {
   }, []);
 
   useEffect(() => {
-    updateDraft({ category: initialCategory });
-    loadMechanics({ ...filters, category: initialCategory });
+    loadMechanics({ ...filters, serviceType: initialServiceType, category: '' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialCategory]);
+  }, [initialServiceType]);
 
   function handleApplyFilters(event) {
     event.preventDefault();
-    updateDraft({ category: filters.category });
-    setSearchParams({ category: filters.category });
-    loadMechanics(filters);
+    const nextParams = filters.serviceType ? { serviceType: filters.serviceType } : {};
+    setSearchParams(nextParams);
+    loadMechanics({ ...filters, category: '' });
   }
 
   function handleResetFilters() {
     const reset = {
-      category: filters.category,
+      serviceType: filters.serviceType,
+      category: '',
       city: '',
       minExperience: '',
       minRating: '',
@@ -70,6 +84,26 @@ export default function FindMechanicsPage() {
     };
     setFilters(reset);
     loadMechanics(reset);
+  }
+
+  async function handleUseMyLocation() {
+    setLocating(true);
+    setError('');
+    try {
+      const coords = await getCurrentCoordinates();
+      const place = await reverseGeocode(coords.lat, coords.lng);
+      if (place.city) {
+        const nextFilters = { ...filters, city: place.city };
+        setFilters(nextFilters);
+        loadMechanics(nextFilters);
+      } else {
+        setError('Detected your location, but could not identify your city name. Please type your city manually.');
+      }
+    } catch (err) {
+      setError(err.message || 'Could not detect your current location.');
+    } finally {
+      setLocating(false);
+    }
   }
 
   const mapMarkers = mechanics
@@ -87,23 +121,31 @@ export default function FindMechanicsPage() {
       <Breadcrumbs
         items={[
           { label: 'Dashboard', to: '/customer/dashboard' },
-          { label: 'Select Category', to: '/customer/vehicles/select' },
-          { label: `Find ${formatCategory(filters.category)} Mechanics` },
+          { label: 'Browse Services', to: '/customer/vehicles/select' },
+          { label: filters.serviceType ? formatServiceType(filters.serviceType) : 'All Local Professionals' },
         ]}
       />
-      <BackButton to="/customer/vehicles/select" label="Change Vehicle Category" />
+      <BackButton to="/customer/vehicles/select" label="Change Service Category" />
 
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            Step 2: Find {formatCategory(filters.category)} Mechanics
+            Step 2: Find {filters.serviceType ? formatServiceType(filters.serviceType) : 'Local Service Professionals'}
           </h1>
           <p className="page-subtitle">
-            Showing only administrator-approved mechanics who service{' '}
-            <strong>{formatCategory(filters.category).toLowerCase()}</strong> vehicles.
+            Showing only administrator-approved local professionals matching your selected service.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={handleUseMyLocation}
+            disabled={locating}
+          >
+            <LocateFixed size={15} />
+            <span>{locating ? 'Locating...' : 'Use Current Location'}</span>
+          </button>
           <button
             type="button"
             className={`btn btn-sm ${viewMode === 'list' ? 'btn-primary' : 'btn-secondary'}`}
@@ -125,15 +167,17 @@ export default function FindMechanicsPage() {
 
       <form className="filter-bar" onSubmit={handleApplyFilters}>
         <div className="form-group">
-          <label htmlFor="f-category" className="form-label">Vehicle Category</label>
+          <label htmlFor="f-service" className="form-label">Service Category</label>
           <select
-            id="f-category"
+            id="f-service"
             className="form-select"
-            value={filters.category}
-            onChange={(e) => setFilters((p) => ({ ...p, category: e.target.value }))}
+            value={filters.serviceType}
+            onChange={(e) => setFilters((p) => ({ ...p, serviceType: e.target.value }))}
           >
-            <option value="TWO_WHEELER">Two Wheeler</option>
-            <option value="FOUR_WHEELER">Four Wheeler</option>
+            <option value="">All Services</option>
+            {SERVICE_CATEGORIES.map((cat) => (
+              <option key={cat.code} value={cat.code}>{cat.label}</option>
+            ))}
           </select>
         </div>
 
@@ -247,14 +291,14 @@ export default function FindMechanicsPage() {
           <MapView markers={mapMarkers} height={440} zoom={11} />
           <div className="cards-grid mt-6">
             {mechanics.map((m) => (
-              <MechanicResultCard key={m.id} mechanic={m} category={filters.category} />
+              <MechanicResultCard key={m.id} mechanic={m} serviceType={filters.serviceType} />
             ))}
           </div>
         </div>
       ) : (
         <div className="cards-grid">
           {mechanics.map((m) => (
-            <MechanicResultCard key={m.id} mechanic={m} category={filters.category} />
+            <MechanicResultCard key={m.id} mechanic={m} serviceType={filters.serviceType} />
           ))}
         </div>
       )}
@@ -262,7 +306,11 @@ export default function FindMechanicsPage() {
   );
 }
 
-function MechanicResultCard({ mechanic, category }) {
+function MechanicResultCard({ mechanic, serviceType }) {
+  const tags = mechanic.serviceTypes?.length
+    ? mechanic.serviceTypes.map((code) => ({ key: code, label: formatServiceType(code) }))
+    : (mechanic.supportedCategories || []).map((cat) => ({ key: cat, label: formatCategory(cat) }));
+  const query = serviceType ? `?serviceType=${serviceType}` : '';
   return (
     <article className="mechanic-card">
       <div className="flex items-center justify-between gap-2">
@@ -281,8 +329,8 @@ function MechanicResultCard({ mechanic, category }) {
       <p className="text-sm text-muted">{mechanic.specialization}</p>
 
       <div className="flex flex-wrap gap-2">
-        {mechanic.supportedCategories.map((cat) => (
-          <span key={cat} className="badge badge-navy">{formatCategory(cat)}</span>
+        {tags.map((tag) => (
+          <span key={tag.key} className="badge badge-navy">{tag.label}</span>
         ))}
       </div>
 
@@ -300,14 +348,14 @@ function MechanicResultCard({ mechanic, category }) {
 
       <div className="flex gap-2 mt-2">
         <Link
-          to={`/customer/mechanics/${mechanic.id}?category=${category}`}
+          to={`/customer/mechanics/${mechanic.id}${query}`}
           className="btn btn-secondary btn-sm"
           style={{ flex: 1 }}
         >
           View Details
         </Link>
         <Link
-          to={`/customer/mechanics/${mechanic.id}/book?category=${category}`}
+          to={`/customer/mechanics/${mechanic.id}/book${query}`}
           className={`btn btn-accent btn-sm ${!mechanic.available ? 'disabled' : ''}`}
           style={{ flex: 1, pointerEvents: mechanic.available ? 'auto' : 'none', opacity: mechanic.available ? 1 : 0.5 }}
         >

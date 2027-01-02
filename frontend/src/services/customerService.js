@@ -54,6 +54,16 @@ export const customerService = {
     return data;
   },
 
+  async getProviderSpareParts(id) {
+    const { data } = await api.get(`/mechanics/${id}/spare-parts`);
+    return data;
+  },
+
+  async getAiRecommendations(payload) {
+    const { data } = await api.post('/recommendations', payload);
+    return data;
+  },
+
   async createBooking(payload) {
     const { data } = await api.post('/customer/bookings', payload);
     return data;

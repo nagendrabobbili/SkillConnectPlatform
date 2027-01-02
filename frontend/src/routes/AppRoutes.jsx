@@ -13,6 +13,7 @@ import CustomerRegisterPage from '../pages/auth/CustomerRegisterPage';
 import MechanicRegisterPage from '../pages/auth/MechanicRegisterPage';
 
 import CustomerDashboardPage from '../pages/customer/CustomerDashboardPage';
+import AiServiceAssistantPage from '../pages/customer/AiServiceAssistantPage';
 import VehicleSelectionPage from '../pages/customer/VehicleSelectionPage';
 import FindMechanicsPage from '../pages/customer/FindMechanicsPage';
 import MechanicDetailsPage from '../pages/customer/MechanicDetailsPage';
@@ -56,6 +57,7 @@ export default function AppRoutes() {
         <Route element={<RoleRoute allowedRole="CUSTOMER" />}>
           <Route element={<CustomerLayout />}>
             <Route path="/customer/dashboard" element={<CustomerDashboardPage />} />
+            <Route path="/customer/assistant" element={<AiServiceAssistantPage />} />
             <Route path="/customer/vehicles/select" element={<VehicleSelectionPage />} />
             <Route path="/customer/mechanics" element={<FindMechanicsPage />} />
             <Route path="/customer/mechanics/:id" element={<MechanicDetailsPage />} />

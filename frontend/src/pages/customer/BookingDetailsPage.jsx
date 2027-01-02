@@ -157,7 +157,11 @@ export default function BookingDetailsPage() {
             <div className="flex items-center gap-2 text-sm">
               <Car size={16} color="#667085" />
               <span>
-                <strong>{booking.vehicleBrand} {booking.vehicleModel}</strong> ({booking.vehicleRegistrationNumber}) · {formatCategory(booking.vehicleCategory)}
+                {booking.vehicleBrand ? (
+                  <><strong>{booking.vehicleBrand} {booking.vehicleModel}</strong> ({booking.vehicleRegistrationNumber}) · {formatCategory(booking.vehicleCategory)}</>
+                ) : (
+                  <strong>{booking.serviceTypeLabel || 'Home / On-Site Service'}</strong>
+                )}
               </span>
             </div>
             <div className="flex items-center gap-2 text-sm">

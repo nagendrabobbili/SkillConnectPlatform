@@ -15,14 +15,17 @@ public interface MechanicProfileRepository extends JpaRepository<MechanicProfile
 
     long countByApprovalStatus(MechanicApprovalStatus status);
 
-    @Query("SELECT DISTINCT m FROM MechanicProfile m JOIN FETCH m.user LEFT JOIN FETCH m.supportedCategories " +
+    @Query("SELECT DISTINCT m FROM MechanicProfile m JOIN FETCH m.user " +
+           "LEFT JOIN FETCH m.supportedCategories LEFT JOIN FETCH m.serviceTypes " +
            "WHERE m.approvalStatus = :status ORDER BY m.createdAt DESC")
     List<MechanicProfile> findByApprovalStatusWithDetails(@Param("status") MechanicApprovalStatus status);
 
-    @Query("SELECT DISTINCT m FROM MechanicProfile m JOIN FETCH m.user LEFT JOIN FETCH m.supportedCategories " +
+    @Query("SELECT DISTINCT m FROM MechanicProfile m JOIN FETCH m.user " +
+           "LEFT JOIN FETCH m.supportedCategories LEFT JOIN FETCH m.serviceTypes " +
            "ORDER BY m.createdAt DESC")
     List<MechanicProfile> findAllWithDetails();
 
-    @Query("SELECT m FROM MechanicProfile m JOIN FETCH m.user LEFT JOIN FETCH m.supportedCategories WHERE m.id = :id")
+    @Query("SELECT m FROM MechanicProfile m JOIN FETCH m.user " +
+           "LEFT JOIN FETCH m.supportedCategories LEFT JOIN FETCH m.serviceTypes WHERE m.id = :id")
     Optional<MechanicProfile> findByIdWithDetails(@Param("id") Long id);
 }

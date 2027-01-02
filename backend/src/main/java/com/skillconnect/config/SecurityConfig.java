@@ -62,6 +62,8 @@ public class SecurityConfig {
                                          "/api/v1/auth/mechanic/register",
                                          "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mechanics/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/services/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/recommendations").permitAll()
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/v1/customer/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/mechanic/**").hasRole("MECHANIC")

@@ -14,7 +14,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("SELECT b FROM Booking b " +
            "JOIN FETCH b.customer c JOIN FETCH c.user " +
            "JOIN FETCH b.mechanic m JOIN FETCH m.user " +
-           "JOIN FETCH b.vehicle " +
+           "LEFT JOIN FETCH b.vehicle " +
            "LEFT JOIN FETCH b.review " +
            "WHERE b.id = :id")
     Optional<Booking> findByIdWithDetails(@Param("id") Long id);
@@ -22,7 +22,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("SELECT b FROM Booking b " +
            "JOIN FETCH b.customer c JOIN FETCH c.user " +
            "JOIN FETCH b.mechanic m JOIN FETCH m.user " +
-           "JOIN FETCH b.vehicle " +
+           "LEFT JOIN FETCH b.vehicle " +
            "LEFT JOIN FETCH b.review " +
            "WHERE c.id = :customerId AND (:status IS NULL OR b.status = :status) " +
            "ORDER BY b.createdAt DESC")
@@ -32,7 +32,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("SELECT b FROM Booking b " +
            "JOIN FETCH b.customer c JOIN FETCH c.user " +
            "JOIN FETCH b.mechanic m JOIN FETCH m.user " +
-           "JOIN FETCH b.vehicle " +
+           "LEFT JOIN FETCH b.vehicle " +
            "LEFT JOIN FETCH b.review " +
            "WHERE m.id = :mechanicId AND b.status IN :statuses " +
            "ORDER BY b.createdAt DESC")
@@ -42,7 +42,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("SELECT b FROM Booking b " +
            "JOIN FETCH b.customer c JOIN FETCH c.user " +
            "JOIN FETCH b.mechanic m JOIN FETCH m.user " +
-           "JOIN FETCH b.vehicle " +
+           "LEFT JOIN FETCH b.vehicle " +
            "LEFT JOIN FETCH b.review " +
            "WHERE (:status IS NULL OR b.status = :status) " +
            "ORDER BY b.createdAt DESC")

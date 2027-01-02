@@ -90,16 +90,53 @@ class BookingServiceTest {
         req.setServiceAddress("123 Main St");
 
         when(customerProfileRepository.findByUserId(1L)).thenReturn(Optional.of(cp));
-        when(vehicleRepository.findByIdAndCustomerId(100L, 10L)).thenReturn(Optional.of(v));
         when(mechanicProfileRepository.findByIdWithDetails(20L)).thenReturn(Optional.of(mp));
+        when(vehicleRepository.findByIdAndCustomerId(100L, 10L)).thenReturn(Optional.of(v));
 
         assertThrows(BadRequestException.class, () -> bookingService.createBooking(1L, req));
     }
 
     @Test
+    void createBooking_homeServicePlumbingWithoutVehicleSucceeds() {
+        CustomerProfile cp = buildCustomer(10L, 1L);
+        User mUser = new User("Plumber", null, "9000000010", "hash", Role.MECHANIC);
+        mUser.setId(5L);
+        MechanicProfile plumber = new MechanicProfile();
+        plumber.setId(25L);
+        plumber.setUser(mUser);
+        plumber.setApprovalStatus(MechanicApprovalStatus.APPROVED);
+        plumber.setAvailable(true);
+        plumber.setWorkshopAddress("Main Rd");
+        plumber.setCity("Hyderabad");
+        plumber.addServiceType(ServiceType.PLUMBING);
+
+        BookingCreateRequest req = new BookingCreateRequest();
+        req.setMechanicId(25L);
+        req.setServiceType(ServiceType.PLUMBING);
+        req.setServiceMode(ServiceMode.HOME_SERVICE);
+        req.setProblemDescription("Tap leak in kitchen");
+        req.setScheduledDate(LocalDate.now().plusDays(1));
+        req.setScheduledTime(LocalTime.of(10, 0));
+        req.setServiceAddress("Flat 202, Hyderabad");
+
+        when(customerProfileRepository.findByUserId(1L)).thenReturn(Optional.of(cp));
+        when(mechanicProfileRepository.findByIdWithDetails(25L)).thenReturn(Optional.of(plumber));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> {
+            Booking b = inv.getArgument(0);
+            b.setId(600L);
+            return b;
+        });
+
+        BookingDto dto = bookingService.createBooking(1L, req);
+
+        assertEquals(ServiceType.PLUMBING, dto.getServiceType());
+        assertNull(dto.getVehicleId());
+        assertEquals("Plumbing", dto.getServiceTypeLabel());
+    }
+
+    @Test
     void createBooking_rejectsUnapprovedMechanic() {
         CustomerProfile cp = buildCustomer(10L, 1L);
-        Vehicle v = buildVehicle(100L, cp, VehicleCategory.TWO_WHEELER);
         MechanicProfile mp = buildMechanic(20L, 2L, VehicleCategory.TWO_WHEELER,
                 MechanicApprovalStatus.PENDING_APPROVAL, true);
 
@@ -112,7 +149,6 @@ class BookingServiceTest {
         req.setScheduledTime(LocalTime.of(11, 0));
 
         when(customerProfileRepository.findByUserId(1L)).thenReturn(Optional.of(cp));
-        when(vehicleRepository.findByIdAndCustomerId(100L, 10L)).thenReturn(Optional.of(v));
         when(mechanicProfileRepository.findByIdWithDetails(20L)).thenReturn(Optional.of(mp));
 
         assertThrows(BadRequestException.class, () -> bookingService.createBooking(1L, req));

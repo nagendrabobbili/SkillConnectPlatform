@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bike, Car, CheckCircle2, Wrench } from 'lucide-react';
+import { CheckCircle2, Wrench } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { getApiErrorMessage, getApiFieldErrors } from '../../services/formatUtils';
+import { SERVICE_CATEGORIES } from '../../services/serviceCategories';
 import AlertBanner from '../../components/AlertBanner';
 import BackButton from '../../components/BackButton';
-import MapView from '../../components/MapView';
+import LocationPicker from '../../components/LocationPicker';
+import VoiceInputButton from '../../components/VoiceInputButton';
 
 export default function MechanicRegisterPage() {
   const [form, setForm] = useState({
@@ -16,6 +18,7 @@ export default function MechanicRegisterPage() {
     experienceYears: '',
     specialization: '',
     supportedCategories: [],
+    serviceTypes: [],
     workshopName: '',
     workshopAddress: '',
     city: '',
@@ -28,21 +31,30 @@ export default function MechanicRegisterPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  function toggleCategory(category) {
+  function toggleServiceType(cat) {
     setForm((prev) => {
-      const exists = prev.supportedCategories.includes(category);
-      const next = exists
-        ? prev.supportedCategories.filter((c) => c !== category)
-        : [...prev.supportedCategories, category];
-      return { ...prev, supportedCategories: next };
+      const exists = prev.serviceTypes.includes(cat.code);
+      const nextTypes = exists
+        ? prev.serviceTypes.filter((c) => c !== cat.code)
+        : [...prev.serviceTypes, cat.code];
+      const nextLegacy = nextTypes
+        .map((code) => SERVICE_CATEGORIES.find((s) => s.code === code)?.legacyVehicleCategory)
+        .filter(Boolean);
+      return {
+        ...prev,
+        serviceTypes: nextTypes,
+        supportedCategories: [...new Set(nextLegacy)],
+      };
     });
   }
 
-  function handlePickLocation(lat, lng) {
+  function handleLocationSelect({ lat, lng, address, city }) {
     setForm((prev) => ({
       ...prev,
-      latitude: lat.toFixed(6),
-      longitude: lng.toFixed(6),
+      latitude: String(lat),
+      longitude: String(lng),
+      ...(address && !prev.workshopAddress.trim() ? { workshopAddress: address } : {}),
+      ...(city && !prev.city.trim() ? { city } : {}),
     }));
   }
 
@@ -50,9 +62,9 @@ export default function MechanicRegisterPage() {
     event.preventDefault();
     setError('');
     setFieldErrors({});
-    if (form.supportedCategories.length === 0) {
-      setError('Please select at least one supported vehicle category (Two Wheeler or Four Wheeler).');
-      setFieldErrors({ supportedCategories: 'Select at least one supported vehicle category.' });
+    if (form.serviceTypes.length === 0) {
+      setError('Please select at least one service category you provide.');
+      setFieldErrors({ serviceTypes: 'Select at least one service category.' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -98,19 +110,16 @@ export default function MechanicRegisterPage() {
     );
   }
 
-  const parsedLat = form.latitude !== '' ? Number(form.latitude) : null;
-  const parsedLng = form.longitude !== '' ? Number(form.longitude) : null;
-
   return (
     <div className="auth-page">
       <div className="auth-card wide">
         <BackButton to="/" label="Back to Home" />
 
         <div className="auth-header">
-          <h1>Join SkillConnect as a Mechanic</h1>
+          <h1>Join SkillConnect as a Local Service Professional</h1>
           <p>
-            Submit your professional details and supported vehicle categories. Admin approval
-            is required before your profile appears to customers.
+            Select the services you offer (mechanics, plumbing, electrical, carpentry, AC repair, cleaning, or painting).
+            Admin approval is required before your profile appears to customers.
           </p>
         </div>
 
@@ -216,28 +225,28 @@ export default function MechanicRegisterPage() {
 
             <div className="form-group full-width">
               <span className="form-label">
-                Supported Vehicle Categories <span className="form-required">*</span>
+                Service Categories You Offer <span className="form-required">*</span>
               </span>
-              <div className="checkbox-group">
-                <button
-                  type="button"
-                  className={`checkbox-card ${form.supportedCategories.includes('TWO_WHEELER') ? 'selected' : ''}`}
-                  onClick={() => toggleCategory('TWO_WHEELER')}
-                >
-                  <Bike size={18} />
-                  Two Wheeler (Bikes &amp; Scooters)
-                </button>
-                <button
-                  type="button"
-                  className={`checkbox-card ${form.supportedCategories.includes('FOUR_WHEELER') ? 'selected' : ''}`}
-                  onClick={() => toggleCategory('FOUR_WHEELER')}
-                >
-                  <Car size={18} />
-                  Four Wheeler (Cars &amp; SUVs)
-                </button>
+              <span className="form-hint">Choose one or more fields of work.</span>
+              <div className="checkbox-group mt-2">
+                {SERVICE_CATEGORIES.map((cat) => {
+                  const Icon = cat.icon;
+                  const selected = form.serviceTypes.includes(cat.code);
+                  return (
+                    <button
+                      key={cat.code}
+                      type="button"
+                      className={`checkbox-card ${selected ? 'selected' : ''}`}
+                      onClick={() => toggleServiceType(cat)}
+                    >
+                      <Icon size={17} />
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
               </div>
-              {fieldErrors.supportedCategories && (
-                <span className="form-error">{fieldErrors.supportedCategories}</span>
+              {fieldErrors.serviceTypes && (
+                <span className="form-error">{fieldErrors.serviceTypes}</span>
               )}
             </div>
 
@@ -286,38 +295,15 @@ export default function MechanicRegisterPage() {
             </div>
 
             <div className="form-group full-width">
-              <span className="form-label">Workshop Pin Location (Optional)</span>
-              <span className="form-hint">Click on the map to pin your workshop coordinates for OpenStreetMap discovery.</span>
-              <div className="mt-2">
-                <MapView
-                  height={230}
-                  zoom={11}
-                  markers={
-                    parsedLat != null && parsedLng != null
-                      ? [{ id: 'pin', lat: parsedLat, lng: parsedLng, title: form.workshopName || 'Workshop Location' }]
-                      : []
-                  }
-                  onPickLocation={handlePickLocation}
-                />
-              </div>
-              <div className="form-grid mt-2">
-                <input
-                  type="number"
-                  step="any"
-                  className="form-input"
-                  placeholder="Latitude"
-                  value={form.latitude}
-                  onChange={(e) => setForm((p) => ({ ...p, latitude: e.target.value }))}
-                />
-                <input
-                  type="number"
-                  step="any"
-                  className="form-input"
-                  placeholder="Longitude"
-                  value={form.longitude}
-                  onChange={(e) => setForm((p) => ({ ...p, longitude: e.target.value }))}
-                />
-              </div>
+              <LocationPicker
+                label="Workshop Location (Use Current Location or Search)"
+                latitude={form.latitude}
+                longitude={form.longitude}
+                addressHint={form.workshopAddress}
+                markerTitle={form.workshopName || 'Workshop Location'}
+                height={230}
+                onSelectLocation={handleLocationSelect}
+              />
             </div>
 
             <div className="form-group full-width">
@@ -327,7 +313,16 @@ export default function MechanicRegisterPage() {
                 className="form-textarea"
                 value={form.bio}
                 onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
-                placeholder="Briefly describe your automotive repair background, certifications, and services."
+                placeholder="Type or speak about your repair skills, experience, and services."
+              />
+              <VoiceInputButton
+                label="Speak About Your Experience"
+                onTranscript={(spoken) =>
+                  setForm((p) => ({
+                    ...p,
+                    bio: p.bio ? `${p.bio.trim()} ${spoken}` : spoken,
+                  }))
+                }
               />
             </div>
           </div>

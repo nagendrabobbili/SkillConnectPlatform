@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Bike, Car, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { mechanicService } from '../../services/mechanicService';
 import { getApiErrorMessage, getApiFieldErrors } from '../../services/formatUtils';
+import { SERVICE_CATEGORIES } from '../../services/serviceCategories';
 import { useAuth } from '../../hooks/useAuth';
 import Loader from '../../components/Loader';
 import AlertBanner from '../../components/AlertBanner';
 import StatusBadge from '../../components/StatusBadge';
-import MapView from '../../components/MapView';
+import LocationPicker from '../../components/LocationPicker';
+import VoiceInputButton from '../../components/VoiceInputButton';
+import SparePartsManager from '../../components/SparePartsManager';
 
 export default function MechanicProfilePage() {
   const { user, updateUser } = useAuth();
@@ -17,6 +20,7 @@ export default function MechanicProfilePage() {
     experienceYears: 0,
     specialization: '',
     supportedCategories: [],
+    serviceTypes: [],
     workshopName: '',
     workshopAddress: '',
     city: '',
@@ -45,6 +49,9 @@ export default function MechanicProfilePage() {
             experienceYears: mp.experienceYears ?? 0,
             specialization: mp.specialization || '',
             supportedCategories: mp.supportedCategories || [],
+            serviceTypes: mp.serviceTypes || (mp.supportedCategories || []).map((c) =>
+              c === 'TWO_WHEELER' ? 'TWO_WHEELER_MECHANIC' : 'FOUR_WHEELER_MECHANIC'
+            ),
             workshopName: mp.workshopName || '',
             workshopAddress: mp.workshopAddress || '',
             city: mp.city || '',
@@ -65,13 +72,20 @@ export default function MechanicProfilePage() {
     return () => { active = false; };
   }, []);
 
-  function toggleCategory(category) {
+  function toggleServiceType(cat) {
     setForm((prev) => {
-      const exists = prev.supportedCategories.includes(category);
-      const next = exists
-        ? prev.supportedCategories.filter((c) => c !== category)
-        : [...prev.supportedCategories, category];
-      return { ...prev, supportedCategories: next };
+      const exists = prev.serviceTypes.includes(cat.code);
+      const nextTypes = exists
+        ? prev.serviceTypes.filter((c) => c !== cat.code)
+        : [...prev.serviceTypes, cat.code];
+      const nextLegacy = nextTypes
+        .map((code) => SERVICE_CATEGORIES.find((s) => s.code === code)?.legacyVehicleCategory)
+        .filter(Boolean);
+      return {
+        ...prev,
+        serviceTypes: nextTypes,
+        supportedCategories: [...new Set(nextLegacy)],
+      };
     });
   }
 
@@ -80,8 +94,8 @@ export default function MechanicProfilePage() {
     setError('');
     setSuccess('');
     setFieldErrors({});
-    if (form.supportedCategories.length === 0) {
-      setFieldErrors({ supportedCategories: 'Select at least one vehicle category.' });
+    if (form.serviceTypes.length === 0) {
+      setFieldErrors({ serviceTypes: 'Select at least one service category.' });
       return;
     }
 
@@ -93,6 +107,7 @@ export default function MechanicProfilePage() {
         experienceYears: Number(form.experienceYears),
         specialization: form.specialization,
         supportedCategories: form.supportedCategories,
+        serviceTypes: form.serviceTypes,
         workshopName: form.workshopName,
         workshopAddress: form.workshopAddress,
         city: form.city,
@@ -113,9 +128,6 @@ export default function MechanicProfilePage() {
   }
 
   if (loading) return <Loader text="Loading profile..." />;
-
-  const parsedLat = form.latitude !== '' ? Number(form.latitude) : null;
-  const parsedLng = form.longitude !== '' ? Number(form.longitude) : null;
 
   return (
     <div>
@@ -195,26 +207,25 @@ export default function MechanicProfilePage() {
             </div>
 
             <div className="form-group full-width">
-              <span className="form-label">Supported Vehicle Categories <span className="form-required">*</span></span>
-              <div className="checkbox-group">
-                <button
-                  type="button"
-                  className={`checkbox-card ${form.supportedCategories.includes('TWO_WHEELER') ? 'selected' : ''}`}
-                  onClick={() => toggleCategory('TWO_WHEELER')}
-                >
-                  <Bike size={18} />
-                  Two Wheeler (Bikes &amp; Scooters)
-                </button>
-                <button
-                  type="button"
-                  className={`checkbox-card ${form.supportedCategories.includes('FOUR_WHEELER') ? 'selected' : ''}`}
-                  onClick={() => toggleCategory('FOUR_WHEELER')}
-                >
-                  <Car size={18} />
-                  Four Wheeler (Cars &amp; SUVs)
-                </button>
+              <span className="form-label">Service Categories You Offer <span className="form-required">*</span></span>
+              <div className="checkbox-group mt-2">
+                {SERVICE_CATEGORIES.map((cat) => {
+                  const Icon = cat.icon;
+                  const selected = form.serviceTypes.includes(cat.code);
+                  return (
+                    <button
+                      key={cat.code}
+                      type="button"
+                      className={`checkbox-card ${selected ? 'selected' : ''}`}
+                      onClick={() => toggleServiceType(cat)}
+                    >
+                      <Icon size={17} />
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
               </div>
-              {fieldErrors.supportedCategories && <span className="form-error">{fieldErrors.supportedCategories}</span>}
+              {fieldErrors.serviceTypes && <span className="form-error">{fieldErrors.serviceTypes}</span>}
             </div>
 
             <div className="form-group">
@@ -238,22 +249,23 @@ export default function MechanicProfilePage() {
             </div>
 
             <div className="form-group full-width">
-              <span className="form-label">Workshop Pin Location</span>
-              <span className="form-hint">Click on the map to update your workshop pin for customers.</span>
-              <div className="mt-2">
-                <MapView
-                  height={240}
-                  zoom={12}
-                  markers={
-                    parsedLat != null && parsedLng != null
-                      ? [{ id: 'ws', lat: parsedLat, lng: parsedLng, title: form.workshopName || form.fullName }]
-                      : []
-                  }
-                  onPickLocation={(lat, lng) =>
-                    setForm((p) => ({ ...p, latitude: lat.toFixed(6), longitude: lng.toFixed(6) }))
-                  }
-                />
-              </div>
+              <LocationPicker
+                label="Workshop Location (Use Current Location or Search)"
+                latitude={form.latitude}
+                longitude={form.longitude}
+                addressHint={form.workshopAddress}
+                markerTitle={form.workshopName || form.fullName}
+                height={240}
+                onSelectLocation={({ lat, lng, address, city }) =>
+                  setForm((p) => ({
+                    ...p,
+                    latitude: String(lat),
+                    longitude: String(lng),
+                    ...(address ? { workshopAddress: address } : {}),
+                    ...(city ? { city } : {}),
+                  }))
+                }
+              />
             </div>
 
             <div className="form-group full-width">
@@ -262,6 +274,16 @@ export default function MechanicProfilePage() {
                 className="form-textarea"
                 value={form.bio}
                 onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
+                placeholder="Type or speak about your repair skills and services."
+              />
+              <VoiceInputButton
+                label="Speak About Your Experience"
+                onTranscript={(spoken) =>
+                  setForm((p) => ({
+                    ...p,
+                    bio: p.bio ? `${p.bio.trim()} ${spoken}` : spoken,
+                  }))
+                }
               />
             </div>
           </div>
@@ -274,6 +296,8 @@ export default function MechanicProfilePage() {
           </div>
         </form>
       </div>
+
+      <SparePartsManager />
     </div>
   );
 }

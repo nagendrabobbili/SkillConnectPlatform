@@ -104,8 +104,14 @@ export default function MyBookingsPage() {
                 <tr key={b.id}>
                   <td className="font-semibold">{b.bookingReference}</td>
                   <td>
-                    <div>{b.vehicleBrand} {b.vehicleModel}</div>
-                    <div className="text-xs text-muted">{formatCategory(b.vehicleCategory)} · {b.vehicleRegistrationNumber}</div>
+                    {b.vehicleBrand ? (
+                      <>
+                        <div>{b.vehicleBrand} {b.vehicleModel}</div>
+                        <div className="text-xs text-muted">{formatCategory(b.vehicleCategory)} · {b.vehicleRegistrationNumber}</div>
+                      </>
+                    ) : (
+                      <div>{b.serviceTypeLabel || 'Local Service'}</div>
+                    )}
                   </td>
                   <td>
                     <div>{b.mechanicName}</div>
